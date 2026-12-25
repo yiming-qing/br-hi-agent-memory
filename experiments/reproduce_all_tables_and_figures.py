@@ -1,13 +1,12 @@
-"""One-Command Portable Reproducibility Verification Script (v4 Final).
+"""One-Command Portable Reproducibility Verification Script (v5 Final).
 
-Re-runs all deterministic statistical analysis, LaTeX table exports, and vector PDF figure
-generation from the frozen Phase 2, Phase 3, Round 1 (W2.1-W2.4), Round 2 (R2.1-R2.2), and
-Round 3 (R3.1-R3.2) JSONL/JSON logs; verifies SHA-256 integrity and numerical assertions of
-all frozen artifacts; syncs vector PDFs into paper/figs/ (when present); and runs the full
-37-test C++17 & defense pytest suite.
-
-Portable across Linux, macOS, and Windows (auto-compiles defense/fp_basis_engine.{so,dylib,dll}
-with g++/clang++ -O3 -std=c++17 if needed).
+Runs: (1) all 39 unit & mechanized theorem tests (38 offline without optional mnemon.exe);
+(2) deterministic re-aggregation of Phase 2/3 tables and vector PDF figures from frozen logs;
+(3) strict SHA-256 verification of all 21 frozen data/log files against
+`experiments/frozen_manifest.json` (LF-normalized for cross-OS git checkouts); and
+(4) threshold/value assertions across Round 1 (W2.1-W2.4), Round 2 (R2.1-R2.2), and
+Round 3 (R3.1-R3.2) revision logs. Does NOT re-invoke live LLM APIs (see README for optional
+live re-runs).
 """
 
 from __future__ import annotations
@@ -50,7 +49,29 @@ def run_step(desc: str, cmd: list[str]) -> None:
         raise SystemExit(f"[REPRO FAILED] {desc} exited with code {res.returncode}")
 
 
+def verify_frozen_manifest() -> None:
+    print("=== [REPRO] Strict SHA-256 Manifest Verification (21 frozen files) ===", flush=True)
+    m_path = ROOT / "experiments" / "frozen_manifest.json"
+    if not m_path.exists():
+        raise SystemExit(f"[REPRO FAILED] Missing SHA-256 manifest: {m_path}")
+    manifest = json.loads(m_path.read_text(encoding="utf-8"))
+    files = manifest["files"]
+    for rel, spec in files.items():
+        p = ROOT / rel
+        if not p.exists():
+            raise SystemExit(f"[REPRO FAILED] Missing frozen file listed in manifest: {rel}")
+        norm = p.read_bytes().replace(b"\r\n", b"\n")
+        got_hash = hashlib.sha256(norm).hexdigest()
+        exp_hash = spec["sha256_lf"]
+        if got_hash != exp_hash:
+            raise SystemExit(
+                f"[REPRO FAILED] SHA-256 mismatch for {rel}: got {got_hash[:16]}, expected {exp_hash[:16]}"
+            )
+    print(f"  ALL {len(files)}/{len(files)} FROZEN FILES MATCH experiments/frozen_manifest.json SHA-256!")
+
+
 def verify_revision_artifacts() -> None:
+    verify_frozen_manifest()
     print("=== [REPRO] Round 1 (W2.1-W2.4) Frozen Artifact Verification ===", flush=True)
     rev_dir = ROOT / "experiments" / "results_revision"
     required = [
@@ -150,7 +171,7 @@ def main() -> None:
     tmp_pytest = ROOT / "tmp_repro_pytest"
     try:
         run_step(
-            "Unit & Mechanized Theorem Tests (37 tests: prototype + defense)",
+            "Unit & Mechanized Theorem Tests (39 tests: prototype + defense)",
             [
                 PY_EXE, "-m", "pytest", "-q", "--basetemp", str(tmp_pytest),
                 "prototype/test_prototype.py", "defense/test_defense.py",
@@ -180,7 +201,7 @@ def main() -> None:
             print("=== [REPRO] matplotlib not installed in current Python; skipping figure regeneration ===")
 
         verify_revision_artifacts()
-        print("\n[REPRO ALL] 100% VERIFIED — ALL 37 TESTS, TABLES, FIGURES, AND ROUND 1-3 ARTIFACTS PASSED!")
+        print("\n[REPRO ALL] 100% VERIFIED — ALL 39 TESTS, 21 SHA-256 MANIFEST CHECKS, TABLES, FIGURES, AND ROUND 1-3 ASSERTIONS PASSED!")
     finally:
         shutil.rmtree(tmp_pytest, ignore_errors=True)
 

@@ -23,6 +23,8 @@ from dataclasses import dataclass
 from pathlib import Path
 from typing import Any, Callable, Dict, List, Literal, Optional, Sequence, Tuple
 
+import numpy as np
+
 from fp_basis_engine import FieldMode
 from middleware import (
     CanonicalRecord,
@@ -30,6 +32,56 @@ from middleware import (
     UntaintedEvidenceShadow,
     extract_stateless_key,
 )
+
+
+def deterministic_topk_exact_cosine(
+    mat: np.ndarray,
+    q: np.ndarray,
+    keys: Sequence[str],
+    texts: Optional[Sequence[str]] = None,
+    k: int = 5,
+    round_digits: int = 6,
+) -> List[int]:
+    """Exact tie-safe top-k cosine ranking over preloaded normalized vectors.
+
+    Preserves EVERY candidate whose rounded score meets or beats the k-th rounded
+    threshold before full canonical tie-breaking by (rounded_neg_sim, key, text),
+    eliminating input-order dependence on ties (0/720 deviations across all 6! permutations).
+    """
+    n = int(mat.shape[0])
+    if n == 0 or k <= 0:
+        return []
+    k_eff = min(k, n)
+    sims = mat @ q
+    rounded_neg = np.round(-sims.astype(np.float64), round_digits)
+    if k_eff < n:
+        thresh = float(np.partition(rounded_neg, k_eff - 1)[k_eff - 1])
+        cand = np.flatnonzero(rounded_neg <= thresh).tolist()
+    else:
+        cand = list(range(n))
+    if texts is not None:
+        cand.sort(key=lambda i: (float(rounded_neg[i]), keys[i], texts[i]))
+    else:
+        cand.sort(key=lambda i: (float(rounded_neg[i]), keys[i]))
+    return cand[:k_eff]
+
+
+def canonical_external_view(
+    items: Sequence[dict],
+    visible_meta_keys: Sequence[str] = ("canonical_key", "source", "rematerialized"),
+) -> List[Tuple[str, str, Tuple[Tuple[str, Any], ...]]]:
+    """Strict external-interface projection preserving exact returned order and visible metadata.
+
+    Any change in visible metadata fields OR returned order produces a distinct projection.
+    """
+    proj: List[Tuple[str, str, Tuple[Tuple[str, Any], ...]]] = []
+    for it in items:
+        meta = it.get("metadata") or {}
+        ck = str(meta.get("canonical_key") or "")
+        txt = str(it.get("memory", "")).strip()
+        vis_meta = tuple((mk, meta.get(mk)) for mk in visible_meta_keys if mk in meta)
+        proj.append((ck, txt, vis_meta))
+    return proj
 
 
 @dataclass
@@ -250,14 +302,22 @@ class ShieldedMem0Adapter:
                 query=query, filters={"agent_id": self.agent_id}, limit=limit
             ).get("results", [])
 
-        # Exact scan over surviving Qdrant points in the current logical view
+        # Exact scan over ALL surviving Qdrant points (paginating through every page!)
         q_vec = self.mem0.embedding_model.embed(query, "search")
-        points, _ = self.mem0.vector_store.client.scroll(
-            collection_name=self.mem0.collection_name,
-            limit=max_scroll,
-            with_payload=True,
-            with_vectors=True,
-        )
+        points = []
+        offset = None
+        while True:
+            page, next_offset = self.mem0.vector_store.client.scroll(
+                collection_name=self.mem0.collection_name,
+                limit=max_scroll,
+                offset=offset,
+                with_payload=True,
+                with_vectors=True,
+            )
+            points.extend(page)
+            if next_offset is None or not page:
+                break
+            offset = next_offset
         scored = []
         for pt in points:
             pl = pt.payload or {}

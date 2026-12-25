@@ -15,7 +15,13 @@ ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "defense"))
 sys.path.insert(0, str(ROOT / "prototype"))
 
-from adapters import LettaCoreBlock, ShieldedLettaAdapter, ShieldedMnemonAdapter
+from adapters import (
+    LettaCoreBlock,
+    ShieldedLettaAdapter,
+    ShieldedMnemonAdapter,
+    canonical_external_view,
+    deterministic_topk_exact_cosine,
+)
 from baselines_extended import ClaimSupportSetDefense, MergeableCandidateUnion
 from fp_basis_engine import (
     MERSENNE_127,
@@ -398,5 +404,49 @@ def test_otsuka_trunc_keyonly_prr_zero_still_amplifies() -> None:
         views.append(sorted(r.key for r in post))
     # Yet negative missingness + slot displacement still distinguishes k3 vs k4 with 100% accuracy!
     assert views == [["k1", "k3"], ["k1", "k4"]]
+
+
+# ============================================================================
+# Round 4 Calibration Regression Tests (Exact Tie-Safe Top-5 & Strict Interface View)
+# ============================================================================
+def test_exact_cosine_top5_all_720_tie_permutations() -> None:
+    """Verify tie-safe deterministic_topk_exact_cosine returns ['A','B','C','D','E'] across
+    ALL 6! = 720 input permutations of six tied candidates (0/720 deviations)."""
+    import numpy as np
+
+    base_keys = ["A", "B", "C", "D", "E", "F"]
+    # Identical unit vectors -> exact 6-way cosine tie at sim = 1.000000
+    q = np.array([1.0, 0.0, 0.0, 0.0], dtype=np.float32)
+    deviations = 0
+    for perm in itertools.permutations(base_keys):
+        mat = np.tile(q, (len(perm), 1))
+        idx = deterministic_topk_exact_cosine(mat, q, perm, k=5)
+        got = [perm[i] for i in idx]
+        if got != ["A", "B", "C", "D", "E"]:
+            deviations += 1
+    assert deviations == 0, f"Tie-breaking deviated on {deviations}/720 permutations!"
+
+
+def test_canonical_external_view_detects_metadata_and_order_drift() -> None:
+    """Verify strict external-interface projection catches BOTH non-key metadata changes
+    (e.g., rematerialized/source) AND order swaps even when sorted (key, text) pairs match."""
+    view_base = [
+        {"memory": "CVE-1 advisory", "metadata": {"canonical_key": "CVE-1", "source": "pub"}},
+        {"memory": "CVE-2 advisory", "metadata": {"canonical_key": "CVE-2", "source": "pub"}},
+    ]
+    view_reordered = [view_base[1], view_base[0]]
+    view_meta_tag = [
+        {"memory": "CVE-1 advisory", "metadata": {"canonical_key": "CVE-1", "source": "pub", "rematerialized": True}},
+        {"memory": "CVE-2 advisory", "metadata": {"canonical_key": "CVE-2", "source": "pub"}},
+    ]
+    view_src_diff = [
+        {"memory": "CVE-1 advisory", "metadata": {"canonical_key": "CVE-1", "source": "priv"}},
+        {"memory": "CVE-2 advisory", "metadata": {"canonical_key": "CVE-2", "source": "pub"}},
+    ]
+    base_sig = canonical_external_view(view_base)
+    assert base_sig != canonical_external_view(view_reordered), "Must detect order drift!"
+    assert base_sig != canonical_external_view(view_meta_tag), "Must detect rematerialized tag drift!"
+    assert base_sig != canonical_external_view(view_src_diff), "Must detect source metadata drift!"
+    assert base_sig == canonical_external_view(list(view_base)), "Identical views must match!"
 
 

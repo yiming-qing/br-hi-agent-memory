@@ -243,14 +243,15 @@ def run_part_a2_query_latency() -> List[dict]:
         queries = rng.standard_normal((30, dim), dtype=np.float32)
         queries /= np.linalg.norm(queries, axis=1, keepdims=True)
 
-        # 1. Vectorized NumPy deterministic exact cosine scan (view-only, canonical tie-break!)
+        # 1. Vectorized NumPy deterministic exact cosine scan (tie-safe threshold + canonical sort!)
         np_times = []
         for q in queries:
             t0 = time.perf_counter_ns()
             sims = mat @ q
-            # Deterministic top-5 with canonical key tie-break
-            top_idx = np.argpartition(-sims, 5)[:5]
-            top_sorted = sorted(top_idx.tolist(), key=lambda i: (round(float(-sims[i]), 6), keys[i]))
+            rounded_neg = np.round(-sims.astype(np.float64), 6)
+            thresh = float(np.partition(rounded_neg, 4)[4])
+            cand = np.flatnonzero(rounded_neg <= thresh).tolist()
+            top_sorted = sorted(cand, key=lambda i: (float(rounded_neg[i]), keys[i]))[:5]
             np_times.append((time.perf_counter_ns() - t0) / 1e6)
 
         # 2. Embedded Qdrant client: compare native client.query_points vs scroll + Python cosine
