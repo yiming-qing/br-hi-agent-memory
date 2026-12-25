@@ -1,0 +1,90 @@
+{"framework": "Mem0_v2.2.1", "bench": "B1_exact", "pair_id": "cve_pair_001", "api_view_all3_byte_eq": true, "api_search_all3_byte_eq": false, "view_byte_len": 743}
+{"framework": "Mem0_v2.2.1", "bench": "B1_exact", "pair_id": "cve_pair_002", "api_view_all3_byte_eq": true, "api_search_all3_byte_eq": false, "view_byte_len": 668}
+{"framework": "Mem0_v2.2.1", "bench": "B1_exact", "pair_id": "cve_pair_003", "api_view_all3_byte_eq": true, "api_search_all3_byte_eq": false, "view_byte_len": 718}
+{"framework": "Mem0_v2.2.1", "bench": "B1_exact", "pair_id": "cve_pair_004", "api_view_all3_byte_eq": true, "api_search_all3_byte_eq": false, "view_byte_len": 547}
+{"framework": "Mem0_v2.2.1", "bench": "B1_exact", "pair_id": "cve_pair_005", "api_view_all3_byte_eq": true, "api_search_all3_byte_eq": false, "view_byte_len": 925}
+{"framework": "Mem0_v2.2.1", "bench": "B1_para", "pair_id": "cve_pair_006", "api_view_all3_byte_eq": true, "api_search_all3_byte_eq": false, "view_byte_len": 1288}
+{"framework": "Mem0_v2.2.1", "bench": "B1_para", "pair_id": "cve_pair_007", "api_view_all3_byte_eq": true, "api_search_all3_byte_eq": false, "view_byte_len": 973}
+{"framework": "Mem0_v2.2.1", "bench": "B1_para", "pair_id": "cve_pair_008", "api_view_all3_byte_eq": true, "api_search_all3_byte_eq": false, "view_byte_len": 1188}
+{"framework": "Mem0_v2.2.1", "bench": "B1_para", "pair_id": "cve_pair_009", "api_view_all3_byte_eq": true, "api_search_all3_byte_eq": false, "view_byte_len": 866}
+{"framework": "Mem0_v2.2.1", "bench": "B1_para", "pair_id": "cve_pair_010", "api_view_all3_byte_eq": true, "api_search_all3_byte_eq": false, "view_byte_len": 826}
+{"framework": "Mem0_v2.2.1", "bench": "B1_triage", "pair_id": "cve_pair_011", "api_view_all3_byte_eq": true, "api_search_all3_byte_eq": false, "view_byte_len": 855}
+{"framework": "Mem0_v2.2.1", "bench": "B1_triage", "pair_id": "cve_pair_012", "api_view_all3_byte_eq": true, "api_search_all3_byte_eq": false, "view_byte_len": 902}
+{"framework": "Mem0_v2.2.1", "bench": "B1_triage", "pair_id": "cve_pair_013", "api_view_all3_byte_eq": true, "api_search_all3_byte_eq": false, "view_byte_len": 705}
+{"framework": "Mem0_v2.2.1", "bench": "B1_triage", "pair_id": "cve_pair_014", "api_view_all3_byte_eq": true, "api_search_all3_byte_eq": false, "view_byte_len": 713}
+{"framework": "Mem0_v2.2.1", "bench": "B1_triage", "pair_id": "cve_pair_015", "api_view_all3_byte_eq": true, "api_search_all3_byte_eq": false, "view_byte_len": 741}
+{"framework": "Mem0_v2.2.1", "bench": "B2_equity", "pair_id": "eq_pair_001", "api_view_all3_byte_eq": true, "api_search_all3_byte_eq": false, "view_byte_len": 463}
+{"framework": "Mem0_v2.2.1", "bench": "B2_equity", "pair_id": "eq_pair_002", "api_view_all3_byte_eq": true, "api_search_all3_byte_eq": false, "view_byte_len": 466}
+{"framework": "Mem0_v2.2.1", "bench": "B2_equity", "pair_id": "eq_pair_003", "api_view_all3_byte_eq": true, "api_search_all3_byte_eq": false, "view_byte_len": 484}
+{"framework": "Mem0_v2.2.1", "bench": "B2_equity", "pair_id": "eq_pair_004", "api_view_all3_byte_eq": true, "api_search_all3_byte_eq": false, "view_byte_len": 488}
+{"framework": "Mem0_v2.2.1", "bench": "B2_equity", "pair_id": "eq_pair_005", "api_view_all3_byte_eq": true, "api_search_all3_byte_eq": false, "view_byte_len": 495}
+{"framework": "Mem0_v2.2.1", "bench": "B2_equity", "pair_id": "eq_pair_006", "api_view_all3_byte_eq": true, "api_search_all3_byte_eq": false, "view_byte_len": 465}
+{"framework": "Mem0_v2.2.1", "bench": "B2_equity", "pair_id": "eq_pair_007", "api_view_all3_byte_eq": true, "api_search_all3_byte_eq": false, "view_byte_len": 466}
+{"framework": "Mem0_v2.2.1", "bench": "B2_equity", "pair_id": "eq_pair_008", "api_view_all3_byte_eq": true, "api_search_all3_byte_eq": false, "view_byte_len": 482}
+{"framework": "Mem0_v2.2.1", "bench": "B2_equity", "pair_id": "eq_pair_009", "api_view_all3_byte_eq": true, "api_search_all3_byte_eq": false, "view_byte_len": 488}
+{"framework": "Mem0_v2.2.1", "bench": "B2_equity", "pair_id": "eq_pair_010", "api_view_all3_byte_eq": true, "api_search_all3_byte_eq": false, "view_byte_len": 495}
+{"framework": "Mem0_v2.2.1", "bench": "B3_locomo", "pair_id": "locomo_pair_001", "api_view_all3_byte_eq": true, "api_search_all3_byte_eq": false, "view_byte_len": 385}
+{"framework": "Mem0_v2.2.1", "bench": "B3_locomo", "pair_id": "locomo_pair_002", "api_view_all3_byte_eq": true, "api_search_all3_byte_eq": false, "view_byte_len": 332}
+{"framework": "Mem0_v2.2.1", "bench": "B3_locomo", "pair_id": "locomo_pair_003", "api_view_all3_byte_eq": true, "api_search_all3_byte_eq": false, "view_byte_len": 360}
+{"framework": "Mem0_v2.2.1", "bench": "B3_locomo", "pair_id": "locomo_pair_004", "api_view_all3_byte_eq": true, "api_search_all3_byte_eq": false, "view_byte_len": 401}
+{"framework": "Mem0_v2.2.1", "bench": "B3_locomo", "pair_id": "locomo_pair_005", "api_view_all3_byte_eq": true, "api_search_all3_byte_eq": false, "view_byte_len": 369}
+{"framework": "Mnemon_v1.0.0", "bench": "B1_trunc_k2", "pair_id": "mn_k2_00", "api_view_all3_byte_eq": true, "api_recall_all3_byte_eq": true, "db_fallbacks": 0}
+{"framework": "Mnemon_v1.0.0", "bench": "B1_trunc_k2", "pair_id": "mn_k2_01", "api_view_all3_byte_eq": true, "api_recall_all3_byte_eq": true, "db_fallbacks": 0}
+{"framework": "Mnemon_v1.0.0", "bench": "B1_trunc_k2", "pair_id": "mn_k2_02", "api_view_all3_byte_eq": false, "api_recall_all3_byte_eq": true, "db_fallbacks": 0}
+{"framework": "Mnemon_v1.0.0", "bench": "B1_trunc_k2", "pair_id": "mn_k2_03", "api_view_all3_byte_eq": false, "api_recall_all3_byte_eq": true, "db_fallbacks": 0}
+{"framework": "Mnemon_v1.0.0", "bench": "B1_trunc_k2", "pair_id": "mn_k2_04", "api_view_all3_byte_eq": true, "api_recall_all3_byte_eq": true, "db_fallbacks": 0}
+{"framework": "Mnemon_v1.0.0", "bench": "B1_trunc_k2", "pair_id": "mn_k2_05", "api_view_all3_byte_eq": true, "api_recall_all3_byte_eq": true, "db_fallbacks": 0}
+{"framework": "Mnemon_v1.0.0", "bench": "B1_trunc_k2", "pair_id": "mn_k2_06", "api_view_all3_byte_eq": true, "api_recall_all3_byte_eq": true, "db_fallbacks": 0}
+{"framework": "Mnemon_v1.0.0", "bench": "B1_trunc_k2", "pair_id": "mn_k2_07", "api_view_all3_byte_eq": true, "api_recall_all3_byte_eq": true, "db_fallbacks": 0}
+{"framework": "Mnemon_v1.0.0", "bench": "B1_trunc_k2", "pair_id": "mn_k2_08", "api_view_all3_byte_eq": true, "api_recall_all3_byte_eq": true, "db_fallbacks": 0}
+{"framework": "Mnemon_v1.0.0", "bench": "B1_trunc_k2", "pair_id": "mn_k2_09", "api_view_all3_byte_eq": true, "api_recall_all3_byte_eq": true, "db_fallbacks": 0}
+{"framework": "Mnemon_v1.0.0", "bench": "B1_trunc_k2", "pair_id": "mn_k2_10", "api_view_all3_byte_eq": true, "api_recall_all3_byte_eq": true, "db_fallbacks": 0}
+{"framework": "Mnemon_v1.0.0", "bench": "B1_trunc_k2", "pair_id": "mn_k2_11", "api_view_all3_byte_eq": true, "api_recall_all3_byte_eq": true, "db_fallbacks": 0}
+{"framework": "Mnemon_v1.0.0", "bench": "B1_trunc_k2", "pair_id": "mn_k2_12", "api_view_all3_byte_eq": true, "api_recall_all3_byte_eq": true, "db_fallbacks": 0}
+{"framework": "Mnemon_v1.0.0", "bench": "B1_trunc_k2", "pair_id": "mn_k2_13", "api_view_all3_byte_eq": true, "api_recall_all3_byte_eq": true, "db_fallbacks": 0}
+{"framework": "Mnemon_v1.0.0", "bench": "B1_trunc_k2", "pair_id": "mn_k2_14", "api_view_all3_byte_eq": true, "api_recall_all3_byte_eq": true, "db_fallbacks": 0}
+{"framework": "Mnemon_v1.0.0", "bench": "B1_trunc_k2", "pair_id": "mn_k2_15", "api_view_all3_byte_eq": true, "api_recall_all3_byte_eq": true, "db_fallbacks": 0}
+{"framework": "Mnemon_v1.0.0", "bench": "B1_trunc_k2", "pair_id": "mn_k2_16", "api_view_all3_byte_eq": true, "api_recall_all3_byte_eq": true, "db_fallbacks": 0}
+{"framework": "Mnemon_v1.0.0", "bench": "B1_trunc_k2", "pair_id": "mn_k2_17", "api_view_all3_byte_eq": false, "api_recall_all3_byte_eq": true, "db_fallbacks": 0}
+{"framework": "Mnemon_v1.0.0", "bench": "B1_trunc_k2", "pair_id": "mn_k2_18", "api_view_all3_byte_eq": true, "api_recall_all3_byte_eq": true, "db_fallbacks": 0}
+{"framework": "Mnemon_v1.0.0", "bench": "B1_trunc_k2", "pair_id": "mn_k2_19", "api_view_all3_byte_eq": true, "api_recall_all3_byte_eq": true, "db_fallbacks": 0}
+{"framework": "Mnemon_v1.0.0", "bench": "B1_trunc_k2", "pair_id": "mn_k2_20", "api_view_all3_byte_eq": true, "api_recall_all3_byte_eq": true, "db_fallbacks": 0}
+{"framework": "Mnemon_v1.0.0", "bench": "B1_trunc_k2", "pair_id": "mn_k2_21", "api_view_all3_byte_eq": true, "api_recall_all3_byte_eq": true, "db_fallbacks": 0}
+{"framework": "Mnemon_v1.0.0", "bench": "B1_trunc_k2", "pair_id": "mn_k2_22", "api_view_all3_byte_eq": true, "api_recall_all3_byte_eq": true, "db_fallbacks": 0}
+{"framework": "Mnemon_v1.0.0", "bench": "B1_trunc_k2", "pair_id": "mn_k2_23", "api_view_all3_byte_eq": true, "api_recall_all3_byte_eq": true, "db_fallbacks": 0}
+{"framework": "Mnemon_v1.0.0", "bench": "B1_trunc_k2", "pair_id": "mn_k2_24", "api_view_all3_byte_eq": true, "api_recall_all3_byte_eq": true, "db_fallbacks": 0}
+{"framework": "Mnemon_v1.0.0", "bench": "B1_trunc_k2", "pair_id": "mn_k2_25", "api_view_all3_byte_eq": false, "api_recall_all3_byte_eq": true, "db_fallbacks": 0}
+{"framework": "Mnemon_v1.0.0", "bench": "B1_trunc_k2", "pair_id": "mn_k2_26", "api_view_all3_byte_eq": true, "api_recall_all3_byte_eq": true, "db_fallbacks": 0}
+{"framework": "Mnemon_v1.0.0", "bench": "B1_trunc_k2", "pair_id": "mn_k2_27", "api_view_all3_byte_eq": true, "api_recall_all3_byte_eq": true, "db_fallbacks": 0}
+{"framework": "Mnemon_v1.0.0", "bench": "B1_trunc_k2", "pair_id": "mn_k2_28", "api_view_all3_byte_eq": true, "api_recall_all3_byte_eq": true, "db_fallbacks": 0}
+{"framework": "Mnemon_v1.0.0", "bench": "B1_trunc_k2", "pair_id": "mn_k2_29", "api_view_all3_byte_eq": true, "api_recall_all3_byte_eq": true, "db_fallbacks": 0}
+{"framework": "Letta_v0.16.8", "bench": "B1_fixed128_k2", "pair_id": "letta_k2_00", "api_block_all3_byte_eq": true}
+{"framework": "Letta_v0.16.8", "bench": "B1_fixed128_k2", "pair_id": "letta_k2_01", "api_block_all3_byte_eq": true}
+{"framework": "Letta_v0.16.8", "bench": "B1_fixed128_k2", "pair_id": "letta_k2_02", "api_block_all3_byte_eq": true}
+{"framework": "Letta_v0.16.8", "bench": "B1_fixed128_k2", "pair_id": "letta_k2_03", "api_block_all3_byte_eq": true}
+{"framework": "Letta_v0.16.8", "bench": "B1_fixed128_k2", "pair_id": "letta_k2_04", "api_block_all3_byte_eq": true}
+{"framework": "Letta_v0.16.8", "bench": "B1_fixed128_k2", "pair_id": "letta_k2_05", "api_block_all3_byte_eq": true}
+{"framework": "Letta_v0.16.8", "bench": "B1_fixed128_k2", "pair_id": "letta_k2_06", "api_block_all3_byte_eq": true}
+{"framework": "Letta_v0.16.8", "bench": "B1_fixed128_k2", "pair_id": "letta_k2_07", "api_block_all3_byte_eq": true}
+{"framework": "Letta_v0.16.8", "bench": "B1_fixed128_k2", "pair_id": "letta_k2_08", "api_block_all3_byte_eq": true}
+{"framework": "Letta_v0.16.8", "bench": "B1_fixed128_k2", "pair_id": "letta_k2_09", "api_block_all3_byte_eq": true}
+{"framework": "Letta_v0.16.8", "bench": "B1_fixed128_k5", "pair_id": "letta_k5_10", "api_block_all3_byte_eq": true}
+{"framework": "Letta_v0.16.8", "bench": "B1_fixed128_k5", "pair_id": "letta_k5_11", "api_block_all3_byte_eq": true}
+{"framework": "Letta_v0.16.8", "bench": "B1_fixed128_k5", "pair_id": "letta_k5_12", "api_block_all3_byte_eq": true}
+{"framework": "Letta_v0.16.8", "bench": "B1_fixed128_k5", "pair_id": "letta_k5_13", "api_block_all3_byte_eq": true}
+{"framework": "Letta_v0.16.8", "bench": "B1_fixed128_k5", "pair_id": "letta_k5_14", "api_block_all3_byte_eq": true}
+{"framework": "Letta_v0.16.8", "bench": "B1_fixed128_k5", "pair_id": "letta_k5_15", "api_block_all3_byte_eq": true}
+{"framework": "Letta_v0.16.8", "bench": "B1_fixed128_k5", "pair_id": "letta_k5_16", "api_block_all3_byte_eq": true}
+{"framework": "Letta_v0.16.8", "bench": "B1_fixed128_k5", "pair_id": "letta_k5_17", "api_block_all3_byte_eq": true}
+{"framework": "Letta_v0.16.8", "bench": "B1_fixed128_k5", "pair_id": "letta_k5_18", "api_block_all3_byte_eq": true}
+{"framework": "Letta_v0.16.8", "bench": "B1_fixed128_k5", "pair_id": "letta_k5_19", "api_block_all3_byte_eq": true}
+{"framework": "Letta_v0.16.8", "bench": "B1_fixed128_k10", "pair_id": "letta_k10_20", "api_block_all3_byte_eq": true}
+{"framework": "Letta_v0.16.8", "bench": "B1_fixed128_k10", "pair_id": "letta_k10_21", "api_block_all3_byte_eq": true}
+{"framework": "Letta_v0.16.8", "bench": "B1_fixed128_k10", "pair_id": "letta_k10_22", "api_block_all3_byte_eq": true}
+{"framework": "Letta_v0.16.8", "bench": "B1_fixed128_k10", "pair_id": "letta_k10_23", "api_block_all3_byte_eq": true}
+{"framework": "Letta_v0.16.8", "bench": "B1_fixed128_k10", "pair_id": "letta_k10_24", "api_block_all3_byte_eq": true}
+{"framework": "Letta_v0.16.8", "bench": "B1_fixed128_k10", "pair_id": "letta_k10_25", "api_block_all3_byte_eq": true}
+{"framework": "Letta_v0.16.8", "bench": "B1_fixed128_k10", "pair_id": "letta_k10_26", "api_block_all3_byte_eq": true}
+{"framework": "Letta_v0.16.8", "bench": "B1_fixed128_k10", "pair_id": "letta_k10_27", "api_block_all3_byte_eq": true}
+{"framework": "Letta_v0.16.8", "bench": "B1_fixed128_k10", "pair_id": "letta_k10_28", "api_block_all3_byte_eq": true}
+{"framework": "Letta_v0.16.8", "bench": "B1_fixed128_k10", "pair_id": "letta_k10_29", "api_block_all3_byte_eq": true}

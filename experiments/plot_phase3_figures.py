@@ -21,12 +21,12 @@ OUT_DIR = ROOT / "experiments"
 
 plt.rcParams.update({
     "font.family": "DejaVu Sans",
-    "font.size": 8.5,
-    "axes.titlesize": 9.5,
-    "axes.labelsize": 8.5,
-    "xtick.labelsize": 7.5,
-    "ytick.labelsize": 7.5,
-    "legend.fontsize": 7.2,
+    "font.size": 9.5,
+    "axes.titlesize": 10.5,
+    "axes.labelsize": 9.5,
+    "xtick.labelsize": 8.6,
+    "ytick.labelsize": 8.8,
+    "legend.fontsize": 8.0,
     "axes.spines.top": False,
     "axes.spines.right": False,
 })
@@ -43,7 +43,7 @@ def plot_defense_privacy_and_baselines(s: dict) -> None:
     lp = s["live_paired_before_vs_after"]
     b7_a2 = s["baselines_7way"]["A2_multisource_stress_1500"]["methods"]
 
-    fig, (ax1, ax2) = plt.subplots(1, 2, figsize=(8.8, 3.3), gridspec_kw={"width_ratios": [1.35, 1.0]})
+    fig, (ax1, ax2) = plt.subplots(1, 2, figsize=(9.0, 3.65), gridspec_kw={"width_ratios": [1.34, 1.0]})
 
     # --- Panel (a): Before vs After Live Defense on Production Frameworks ---
     items = [
@@ -84,12 +84,12 @@ def plot_defense_privacy_and_baselines(s: dict) -> None:
     )
     ax1.axhline(50.0, color="black", linestyle="--", linewidth=0.9, label="Random Chance (50%)")
     ax1.set_xticks(x)
-    ax1.set_xticklabels(labels, rotation=28, ha="right", fontsize=7.0)
-    ax1.set_ylim(0, 128)
+    ax1.set_xticklabels(labels, rotation=32, ha="right", rotation_mode="anchor", fontsize=7.8)
+    ax1.set_ylim(0, 134)
     ax1.set_yticks([0, 20, 40, 60, 80, 100])
-    ax1.set_ylabel("Observer Accuracy (%) with 95% Cluster CI")
-    ax1.set_title("(a) Live Production Defense: Privacy Leakage Eliminated")
-    ax1.legend(loc="upper center", ncol=3, frameon=True, framealpha=0.95, fontsize=6.5, columnspacing=0.75, handlelength=1.3)
+    ax1.set_ylabel("Observer Acc. (%) w/ 95% CI")
+    ax1.set_title("(a) Live Production Defense: Leakage Eliminated")
+    ax1.legend(loc="upper center", ncol=3, frameon=True, framealpha=0.95, fontsize=7.2, columnspacing=0.55, handlelength=1.15)
     ax1.grid(axis="y", linestyle=":", alpha=0.45)
 
     # --- Panel (b): 7-Baseline Comparison (RER % & Mean Stored Records) on Stress Workload ---
@@ -112,20 +112,20 @@ def plot_defense_privacy_and_baselines(s: dict) -> None:
     for idx_b, (bar, r_val, rec_cnt) in enumerate(zip(bars, rers, recs)):
         ax2.text(
             x2[idx_b],
-            r_val + 2.5,
-            f"{r_val:.0f}%\n({rec_cnt:.0f} r.)",
+            r_val + 2.8,
+            f"{r_val:.0f}%\n({rec_cnt:.0f}r)",
             ha="center",
             va="bottom",
-            fontsize=6.5,
+            fontsize=7.7,
             fontweight="bold" if idx_b == len(b_labels) - 1 else "normal",
             color=C_GREEN if idx_b == len(b_labels) - 1 else "black",
         )
     ax2.set_xticks(x2)
-    ax2.set_xticklabels(b_labels, rotation=0, fontsize=6.9)
-    ax2.set_ylim(0, 128)
+    ax2.set_xticklabels(b_labels, rotation=0, fontsize=7.5)
+    ax2.set_ylim(0, 134)
     ax2.set_yticks([0, 20, 40, 60, 80, 100])
-    ax2.set_ylabel("Exact Counterfactual Recovery RER (%)")
-    ax2.set_title("(b) 7-Method RER & Stored Recs (M=12, T=40, k=5, b=2)")
+    ax2.set_ylabel("Exact Recovery RER (%)")
+    ax2.set_title("(b) 7-Method RER & Recs (M=12, T=40, k=5, b=2)")
     ax2.grid(axis="y", linestyle=":", alpha=0.45)
 
     fig.tight_layout()

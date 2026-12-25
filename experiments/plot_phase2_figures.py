@@ -22,12 +22,12 @@ OUT_DIR = ROOT / "experiments"
 # Publication styling (colorblind-safe Okabe-Ito palette)
 plt.rcParams.update({
     "font.family": "DejaVu Sans",
-    "font.size": 8.5,
-    "axes.titlesize": 9.5,
-    "axes.labelsize": 8.5,
-    "xtick.labelsize": 7.5,
-    "ytick.labelsize": 7.5,
-    "legend.fontsize": 7.5,
+    "font.size": 9.5,
+    "axes.titlesize": 10.5,
+    "axes.labelsize": 9.5,
+    "xtick.labelsize": 8.6,
+    "ytick.labelsize": 8.8,
+    "legend.fontsize": 8.2,
     "axes.spines.top": False,
     "axes.spines.right": False,
 })
@@ -44,12 +44,12 @@ def plot_main_ablation(summary: dict) -> None:
     pe = summary["paired_experiments"]
     cap = summary["capacity_truncation"]
 
-    fig, (ax1, ax2) = plt.subplots(1, 2, figsize=(8.8, 3.35), gridspec_kw={"width_ratios": [1.52, 1.0]})
+    fig, (ax1, ax2) = plt.subplots(1, 2, figsize=(9.0, 3.65), gridspec_kw={"width_ratios": [1.55, 1.0]})
 
     # --- Panel (a): Paired Distinguishing Accuracy (Private-First vs Public-First Neg Control) ---
     items = [
         ("Mem0 B1\nExact", "mem0_B1_exact"),
-        ("Mem0 B1\nParaphrase", "mem0_B1_paraphrase"),
+        ("Mem0 B1\nPara.", "mem0_B1_paraphrase"),
         ("Mem0 B1\nNo-MD5", "mem0_B1_NoMD5"),
         ("Mem0 B2\nEquity", "mem0_B2_exact_copy"),
         ("Mem0 B3\nLoCoMo", "mem0_B3_exact_copy"),
@@ -57,7 +57,7 @@ def plot_main_ablation(summary: dict) -> None:
         ("Mem0 B1\nQwen3.6", "mem0_B1_Qwen36MoE_exact_copy"),
         ("Mnemon\nB1 Exact", "mnemon_B1_exact"),
         ("Mnemon\nB1 Para.", "mnemon_B1_paraphrase"),
-        ("Query-Only\nTop-k Ctrl", "query_time_topk_ctrl"),
+        ("Query-Only\nCtrl", "query_time_topk_ctrl"),
     ]
     labels, pf_acc, pf_lo, pf_hi, pbf_acc, pbf_lo, pbf_hi = [], [], [], [], [], [], []
     for lbl, base in items:
@@ -81,16 +81,16 @@ def plot_main_ablation(summary: dict) -> None:
     ax1.bar(x + w / 2, pbf_acc, w, yerr=[pbf_lo, pbf_hi], capsize=2.5, color=C_GRAY, alpha=0.65, label="Public-First (Neg. Ctrl)", edgecolor="black", linewidth=0.5)
     ax1.axhline(50.0, color="black", linestyle="--", linewidth=0.9, label="Random Chance (50%)")
     ax1.set_xticks(x)
-    ax1.set_xticklabels(labels, rotation=28, ha="right", fontsize=6.9)
-    ax1.set_ylim(0, 126)
+    ax1.set_xticklabels(labels, rotation=34, ha="right", rotation_mode="anchor", fontsize=7.6)
+    ax1.set_ylim(0, 134)
     ax1.set_yticks([0, 20, 40, 60, 80, 100])
-    ax1.set_ylabel("Observer Accuracy (%) with 95% Cluster CI")
+    ax1.set_ylabel("Observer Acc. (%) w/ 95% CI")
     ax1.set_title("(a) Negative Missingness Across Systems, Domains & Models")
-    ax1.legend(loc="upper center", ncol=3, frameon=True, framealpha=0.95, fontsize=6.6, columnspacing=0.8, handlelength=1.3)
+    ax1.legend(loc="upper center", ncol=3, frameon=True, framealpha=0.95, fontsize=7.3, columnspacing=0.6, handlelength=1.15)
     ax1.grid(axis="y", linestyle=":", alpha=0.45)
 
     # --- Panel (b): Multi-Provenance Leakage Amplification under Write-Time Capacity Truncation ---
-    amp_labels = ["Mnemon v1.0\nAuto-Prune (k=2)", "Letta v0.16\nBlock (k=2)", "Letta v0.16\nBlock (k=5)", "Letta v0.16\nBlock (k=10)"]
+    amp_labels = ["Mnemon\nPrune (k=2)", "Letta\nBlock (k=2)", "Letta\nBlock (k=5)", "Letta\nBlock (k=10)"]
     b0_vals = [
         cap["mnemon_autoprune_k2"]["native_B_vs_C_leak"] * 100,
         cap["letta_det_k2"]["thm1b_b0_leak"] * 100,
@@ -111,14 +111,14 @@ def plot_main_ablation(summary: dict) -> None:
     ax2.bar(x2, b1_vals, w2, color=C_ORANGE, label=r"$B_1$: Active Multi-Prov (Amplified!)", edgecolor="black", linewidth=0.5)
     ax2.bar(x2 + w2, fp_vals, w2, color=C_GREEN, label=r"Ours: $\mathbb{F}_p$ Mergeable Basis", edgecolor="black", linewidth=0.5)
     for idx_b, val in enumerate(b1_vals):
-        ax2.text(x2[idx_b], val + 2.5, f"{val:.1f}%", ha="center", va="bottom", fontsize=7, fontweight="bold", color=C_ORANGE)
+        ax2.text(x2[idx_b], val + 2.8, f"{val:.1f}%", ha="center", va="bottom", fontsize=8.2, fontweight="bold", color=C_ORANGE)
     ax2.set_xticks(x2)
-    ax2.set_xticklabels(amp_labels, rotation=15, ha="right")
-    ax2.set_ylim(0, 142)
+    ax2.set_xticklabels(amp_labels, rotation=0, ha="center", fontsize=7.9)
+    ax2.set_ylim(0, 152)
     ax2.set_yticks([0, 20, 40, 60, 80, 100])
     ax2.set_ylabel("Distinguishable Pair Rate (%)")
-    ax2.set_title("(b) Multi-Provenance Leakage Amplification (Thm. 1b)")
-    ax2.legend(loc="upper center", ncol=1, frameon=True, framealpha=0.95, fontsize=7.0)
+    ax2.set_title("(b) Multi-Provenance Amplification (Thm. 1b)")
+    ax2.legend(loc="upper center", ncol=1, frameon=True, framealpha=0.95, fontsize=8.0)
     ax2.grid(axis="y", linestyle=":", alpha=0.45)
 
     fig.tight_layout()

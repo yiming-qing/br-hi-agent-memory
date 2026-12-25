@@ -84,6 +84,14 @@
     "experiments/results_revision_r3/r3_2_online_stateless_extractor.json": {
       "sha256_lf": "3be8d74d878018bcc33602d80da2237aa19e8268804c797e1a7446e24a947e03",
       "bytes_lf": 3050
+    },
+    "experiments/results_revision_r5/r5_closure.json": {
+      "sha256_lf": "dc017b8335ef539875615b1bfbd23742529435c773f924e1126851f01de8be7c",
+      "bytes_lf": 2674
+    },
+    "experiments/results_revision_r5/r5_full_api_triples.jsonl": {
+      "sha256_lf": "df921f92ba9fca3394e82ee91939324ab395e649d36ceaba386476c03168e0f6",
+      "bytes_lf": 13276
     }
   }
 }

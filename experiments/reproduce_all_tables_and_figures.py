@@ -1,12 +1,12 @@
-"""One-Command Portable Reproducibility Verification Script (v5 Final).
+"""One-Command Portable Reproducibility Verification Script (v6 Final Lock).
 
-Runs: (1) all 39 unit & mechanized theorem tests (38 offline without optional mnemon.exe);
+Runs: (1) all 40 unit & mechanized theorem tests (39 offline without optional mnemon.exe);
 (2) deterministic re-aggregation of Phase 2/3 tables and vector PDF figures from frozen logs;
-(3) strict SHA-256 verification of all 21 frozen data/log files against
+(3) strict SHA-256 verification of all 23 frozen data/log files against
 `experiments/frozen_manifest.json` (LF-normalized for cross-OS git checkouts); and
-(4) threshold/value assertions across Round 1 (W2.1-W2.4), Round 2 (R2.1-R2.2), and
-Round 3 (R3.1-R3.2) revision logs. Does NOT re-invoke live LLM APIs (see README for optional
-live re-runs).
+(4) threshold/value assertions across Round 1 (W2.1-W2.4), Round 2 (R2.1-R2.2),
+Round 3 (R3.1-R3.2), and Round 5 (R5) revision logs. Does NOT re-invoke live LLM APIs
+(see README for optional live re-runs).
 """
 
 from __future__ import annotations
@@ -50,7 +50,7 @@ def run_step(desc: str, cmd: list[str]) -> None:
 
 
 def verify_frozen_manifest() -> None:
-    print("=== [REPRO] Strict SHA-256 Manifest Verification (21 frozen files) ===", flush=True)
+    print("=== [REPRO] Strict SHA-256 Manifest Verification (23 frozen files) ===", flush=True)
     m_path = ROOT / "experiments" / "frozen_manifest.json"
     if not m_path.exists():
         raise SystemExit(f"[REPRO FAILED] Missing SHA-256 manifest: {m_path}")
@@ -166,12 +166,41 @@ def verify_revision_artifacts() -> None:
     assert r32["online_stateless_llm"]["false_collisions_across_60_facts"] == 0
     print("  ALL R3.1-R3.2 ASSERTIONS PASSED!")
 
+    print("=== [REPRO] Round 5 (R5 Final Lock) Full-API & ID-Free Closure Verification ===", flush=True)
+    r5_dir = ROOT / "experiments" / "results_revision_r5"
+    for name in ("r5_closure.json", "r5_full_api_triples.jsonl"):
+        p = r5_dir / name
+        if not p.exists() or p.stat().st_size == 0:
+            raise SystemExit(f"[REPRO FAILED] Missing or empty Round 5 artifact: {p}")
+        h = hashlib.sha256(p.read_bytes()).hexdigest()[:16]
+        print(f"  OK {name}: {p.stat().st_size:,} bytes, sha256={h}")
+
+    r5 = json.loads((r5_dir / "r5_closure.json").read_text(encoding="utf-8"))
+    pa = r5["part_a_full_api_3history_closure"]
+    assert pa["mem0_full_api"]["api_view_all3_byte_eq"] == "30/30"
+    assert pa["mnemon_full_api"]["api_recall_all3_byte_eq"] == "30/30"
+    assert pa["mnemon_full_api"]["db_fallbacks"] == 0
+    assert pa["letta_full_api"]["api_block_all3_byte_eq"] == "30/30"
+    pb = r5["part_b_idfree_same_sample_joint_privacy_utility"]
+    assert pb["E_det_id_free_joint"]["api_view_all3_byte_eq"] == "10/10"
+    assert pb["E_det_id_free_joint"]["support_hits"] == "20/20"
+    assert pb["E_det_id_free_joint"]["within_conv_false_collisions"] == 0
+    assert pb["E_llm_id_free_joint"]["support_hits"] == "20/20"
+    assert pb["E_llm_id_free_joint"]["within_conv_false_collisions"] == 0
+    pc = r5["part_c_cold_log_otsuka_triage_clean"]
+    assert pc["cold_log_plus_active_reference"]["active_recs"] == 100
+    assert pc["cold_log_plus_active_reference"]["cold_log_recs"] == 4840
+    assert pc["otsuka_uniform_sort_check"]["thm1b_amp_rate"] == 1.0
+    assert pc["triage_prr_excluded_t2"]["clean_29_pairs_58_runs_pf_t2_hits"] == "44/58"
+    assert pc["triage_prr_excluded_t2"]["clean_paired_perm_p"] <= 0.01
+    print("  ALL R5 CLOSURE ASSERTIONS PASSED!")
+
 
 def main() -> None:
     tmp_pytest = ROOT / "tmp_repro_pytest"
     try:
         run_step(
-            "Unit & Mechanized Theorem Tests (39 tests: prototype + defense)",
+            "Unit & Mechanized Theorem Tests (40 tests: prototype + defense)",
             [
                 PY_EXE, "-m", "pytest", "-q", "--basetemp", str(tmp_pytest),
                 "prototype/test_prototype.py", "defense/test_defense.py",
@@ -201,7 +230,7 @@ def main() -> None:
             print("=== [REPRO] matplotlib not installed in current Python; skipping figure regeneration ===")
 
         verify_revision_artifacts()
-        print("\n[REPRO ALL] 100% VERIFIED — ALL 39 TESTS, 21 SHA-256 MANIFEST CHECKS, TABLES, FIGURES, AND ROUND 1-3 ASSERTIONS PASSED!")
+        print("\n[REPRO ALL] 100% VERIFIED — ALL 40 TESTS, 23 SHA-256 MANIFEST CHECKS, TABLES, FIGURES, AND ROUND 1-5 ASSERTIONS PASSED!")
     finally:
         shutil.rmtree(tmp_pytest, ignore_errors=True)
 

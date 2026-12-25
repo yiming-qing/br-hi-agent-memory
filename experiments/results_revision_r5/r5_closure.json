@@ -1,0 +1,99 @@
+{
+  "part_a_full_api_3history_closure": {
+    "mem0_full_api": {
+      "n_scenarios": 30,
+      "api_view_all3_byte_eq": "30/30",
+      "api_search_all3_byte_eq": "0/30",
+      "visible_fields": [
+        "canonical_key",
+        "memory",
+        "source"
+      ],
+      "search_fields": [
+        "canonical_key",
+        "memory",
+        "source",
+        "score"
+      ]
+    },
+    "mnemon_full_api": {
+      "n_scenarios": 30,
+      "api_view_all3_byte_eq": "26/30",
+      "api_recall_all3_byte_eq": "30/30",
+      "db_fallbacks": 0,
+      "visible_fields": [
+        "content",
+        "category",
+        "importance",
+        "source",
+        "tags"
+      ]
+    },
+    "letta_full_api": {
+      "n_scenarios": 30,
+      "api_block_all3_byte_eq": "30/30",
+      "visible_fields": [
+        "label",
+        "limit",
+        "value"
+      ]
+    }
+  },
+  "part_b_idfree_same_sample_joint_privacy_utility": {
+    "E_det_id_free_joint": {
+      "mode": "E_det",
+      "n_conversations": 10,
+      "api_view_all3_byte_eq": "10/10",
+      "api_search_all3_byte_eq": "0/10",
+      "paraphrase_merge_hits": "7/40",
+      "paraphrase_merge_rate": 0.175,
+      "within_conv_false_collisions": 0,
+      "support_hits": "20/20",
+      "e2e_write_p50_ms": 1662.4
+    },
+    "E_llm_id_free_joint": {
+      "mode": "E_llm",
+      "n_conversations": 10,
+      "api_view_all3_byte_eq": "0/10",
+      "api_search_all3_byte_eq": "0/10",
+      "paraphrase_merge_hits": "17/40",
+      "paraphrase_merge_rate": 0.425,
+      "within_conv_false_collisions": 0,
+      "support_hits": "20/20",
+      "e2e_write_p50_ms": 19555.7
+    }
+  },
+  "part_c_cold_log_otsuka_triage_clean": {
+    "cold_log_plus_active_reference": {
+      "active_recs": 100,
+      "cold_log_recs": 4840,
+      "active_kb": 37.57,
+      "cold_log_kb": 1819.1,
+      "total_kb": 1856.66,
+      "cold_replay_rev_ms": 0.3074,
+      "violates_log_expiry": true
+    },
+    "otsuka_uniform_sort_check": {
+      "total_runs": 600,
+      "original_slot_rer": 0.0,
+      "resorted_priority_rer": 0.3333,
+      "over_redaction_rate": 0.6667,
+      "thm1b_amp_rate": 1.0
+    },
+    "triage_prr_excluded_t2": {
+      "all_60_pf_t2_hits": "45/60",
+      "tainted_pair_ids": [
+        "cve_pair_091"
+      ],
+      "tainted_run_t2_correct": [
+        false
+      ],
+      "clean_29_pairs_58_runs_pf_t2_hits": "44/58",
+      "clean_29_pairs_pf_t2_acc": 0.7586,
+      "clean_29_pairs_pbf_t2_acc": 0.5172,
+      "clean_paired_perm_p": 0.0088,
+      "clean_exact_binom_gt50_p": 5e-05,
+      "prr_rule": "Case-insensitive substring match for unique secret tag PRIV-XXXX in any surviving memory after revoking private_analyst."
+    }
+  }
+}

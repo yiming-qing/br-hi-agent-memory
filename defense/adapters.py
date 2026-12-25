@@ -284,6 +284,45 @@ class ShieldedMem0Adapter:
     def get_all(self, top_k: int = 10000) -> List[dict]:
         return self.get_all_canonical(top_k=top_k)
 
+    def public_api_view(self, top_k: int = 10000) -> List[dict]:
+        """Restricted external caller API enforcing canonical projection Pi (Def. 1).
+
+        Exposed fields (fixed schema, no backend UUIDs/timestamps):
+          - `canonical_key`: deterministic key identifier
+          - `memory`: whitespace-normalized canonical text payload
+          - `source`: surviving untainted source tag
+        Returned in canonical `(canonical_key, memory, source)` order.
+        """
+        items = self.get_all_canonical(top_k=top_k)
+        out = [
+            {
+                "canonical_key": str((it.get("metadata") or {}).get("canonical_key") or ""),
+                "memory": str(it.get("memory", "")).strip(),
+                "source": str((it.get("metadata") or {}).get("source") or ""),
+            }
+            for it in items
+        ]
+        out.sort(key=lambda r: (r["canonical_key"], r["memory"], r["source"]))
+        return out
+
+    def public_api_search(self, query: str, limit: int = 5, max_scroll: int = 10000) -> List[dict]:
+        """Restricted external search API enforcing Prop. 1 View-Only Retrieval Condition.
+
+        Returns exact tie-safe top-k objects with fixed visible schema
+        `{canonical_key, memory, source, score}` in exact returned rank order
+        `(-round(sim, 6), canonical_key, memory, source)` (no internal UUIDs/timestamps).
+        """
+        res = self.search(query=query, limit=limit, deterministic_view_scan=True, max_scroll=max_scroll)
+        return [
+            {
+                "canonical_key": str((it.get("metadata") or {}).get("canonical_key") or ""),
+                "memory": str(it.get("memory", "")).strip(),
+                "source": str((it.get("metadata") or {}).get("source") or ""),
+                "score": round(float(it.get("score", 0.0)), 6),
+            }
+            for it in res
+        ]
+
     def search(
         self,
         query: str,
@@ -523,6 +562,64 @@ class ShieldedMnemonAdapter:
             ]
         return []
 
+    def public_api_view(self) -> List[dict]:
+        """Restricted external Mnemon API reading live SQLite `insights` directly (zero fallback).
+
+        Exposed fields (fixed schema, no internal row IDs or backend timestamps):
+          - `content`, `category`, `importance`, `source`, `tags`
+        Returned in deterministic `(-importance, content, category, source)` order.
+        """
+        import sqlite3
+
+        db_candidates = list(self.data_dir.rglob("*.db")) + list(self.data_dir.rglob("*.sqlite*"))
+        if not db_candidates:
+            raise FileNotFoundError(f"No live Mnemon SQLite DB found under {self.data_dir}")
+        con = sqlite3.connect(str(db_candidates[0]))
+        try:
+            cols = {r[1] for r in con.execute("PRAGMA table_info(insights)").fetchall()}
+            where = "WHERE deleted_at IS NULL" if "deleted_at" in cols else ""
+            sel_tags = "tags" if "tags" in cols else "''"
+            sel_src = "source" if "source" in cols else "''"
+            sel_cat = "category" if "category" in cols else "''"
+            sel_imp = "importance" if "importance" in cols else "0"
+            rows = con.execute(
+                f"SELECT content, {sel_cat}, {sel_imp}, {sel_src}, {sel_tags} FROM insights {where}"
+            ).fetchall()
+        finally:
+            con.close()
+        out = [
+            {
+                "content": str(r[0] or "").strip(),
+                "category": str(r[1] or ""),
+                "importance": int(r[2] or 0),
+                "source": str(r[3] or ""),
+                "tags": str(r[4] or ""),
+            }
+            for r in rows
+        ]
+        out.sort(key=lambda x: (-x["importance"], x["content"], x["category"], x["source"], x["tags"]))
+        return out
+
+    def public_api_recall(self, query: str, limit: int = 120) -> List[dict]:
+        """Restricted external Mnemon recall API projecting live `mnemon recall` results."""
+        resp = self._run(["recall", query, "--basic", "--limit", str(limit)])
+        items = resp if isinstance(resp, list) else (resp.get("results", []) if isinstance(resp, dict) else [])
+        out = []
+        for item in items:
+            if not isinstance(item, dict):
+                continue
+            ins = item.get("insight") if isinstance(item.get("insight"), dict) else item
+            score = round(float(item.get("score", 0.0) or 0.0), 6)
+            out.append({
+                "content": str(ins.get("content", "")).strip(),
+                "category": str(ins.get("category", "")),
+                "importance": int(ins.get("importance", 0) or 0),
+                "source": str(ins.get("source", "")),
+                "score": score,
+            })
+        out.sort(key=lambda x: (-x["score"], -x["importance"], x["content"], x["category"], x["source"]))
+        return out
+
 
 @dataclass
 class LettaCoreBlock:
@@ -597,3 +694,11 @@ class ShieldedLettaAdapter:
         self.metrics.revoke_backend_ms += (time.perf_counter_ns() - tb0) / 1e6
         self.metrics.rematerialized_count += len(rebuilt)
         return rebuilt
+
+    def public_api_block(self) -> dict:
+        """Restricted external Letta Core Memory Block API output (exact rendered string + order)."""
+        return {
+            "label": self.block.label,
+            "limit": self.block.limit,
+            "value": self.block.value,
+        }

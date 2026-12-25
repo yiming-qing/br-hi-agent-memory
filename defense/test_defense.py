@@ -450,3 +450,30 @@ def test_canonical_external_view_detects_metadata_and_order_drift() -> None:
     assert base_sig == canonical_external_view(list(view_base)), "Identical views must match!"
 
 
+def test_letta_public_api_block_three_history_byte_exact() -> None:
+    """Verify ShieldedLettaAdapter.public_api_block() is byte-exact across H_A, H_B, H_CF
+    (preserving exact rendered fixed-width slots and priority order with zero post-hoc sorting)."""
+    import json
+
+    pub_slots = [
+        ("CVE-1", "CVE-1 | VendorA | ProdA | 9.8 | Patch".ljust(64)),
+        ("CVE-2", "CVE-2 | VendorB | ProdB | 8.8 | Mitigate".ljust(64)),
+        ("CVE-3", "CVE-3 | VendorC | ProdC | 7.5 | Monitor".ljust(64)),
+        ("CVE-4", "CVE-4 | VendorD | ProdD | 9.1 | Upgrade".ljust(64)),
+    ]
+    api_dumps = {}
+    for which in ("A", "B", "CF"):
+        blk = LettaCoreBlock(label="shared_kev", limit=150)
+        ad = ShieldedLettaAdapter(blk, k=2, b=1, fp_mode="p61")
+        if which == "A":
+            ad.ingest_line("priv", "CVE-3", "CVE-3 | SECRET_INTERNAL".ljust(64), priority_key=(0,))
+        elif which == "B":
+            ad.ingest_line("priv", "CVE-4", "CVE-4 | SECRET_INTERNAL".ljust(64), priority_key=(0,))
+        for idx, (k_id, line) in enumerate(pub_slots):
+            ad.ingest_line("pub", k_id, line, priority_key=(idx + 1,))
+        if which != "CF":
+            ad.revoke("priv")
+        api_dumps[which] = json.dumps(ad.public_api_block(), sort_keys=True)
+    assert api_dumps["A"] == api_dumps["B"] == api_dumps["CF"]
+
+
