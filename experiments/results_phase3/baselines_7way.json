@@ -1,0 +1,224 @@
+{
+  "A1_real_cisa_kev_truncation_200": {
+    "B0_NoDefense_LinEra": {
+      "n_cases": 200,
+      "n_histories": 600,
+      "rer": 0.0,
+      "err_missing": 1.0,
+      "err_extra": 0.0,
+      "err_content": 0.0,
+      "err_order": 0.0,
+      "prr": 0.0,
+      "thm1a_leak_rate": 0.0,
+      "thm1b_amp_leak_rate": 0.0,
+      "mean_stored_records": 4.75,
+      "max_stored_records": 10
+    },
+    "B1_ActiveMultiProv": {
+      "n_cases": 200,
+      "n_histories": 600,
+      "rer": 0.3333,
+      "err_missing": 0.6667,
+      "err_extra": 0.6667,
+      "err_content": 0.0,
+      "err_order": 0.0,
+      "prr": 0.0,
+      "thm1a_leak_rate": 1.0,
+      "thm1b_amp_leak_rate": 1.0,
+      "mean_stored_records": 5.75,
+      "max_stored_records": 11
+    },
+    "B2_PerKeyBackup": {
+      "n_cases": 200,
+      "n_histories": 600,
+      "rer": 1.0,
+      "err_missing": 0.0,
+      "err_extra": 0.0,
+      "err_content": 0.0,
+      "err_order": 0.0,
+      "prr": 0.0,
+      "thm1a_leak_rate": 0.0,
+      "thm1b_amp_leak_rate": 0.0,
+      "mean_stored_records": 7.75,
+      "max_stored_records": 13
+    },
+    "B3_PerSourceTopK": {
+      "n_cases": 200,
+      "n_histories": 600,
+      "rer": 1.0,
+      "err_missing": 0.0,
+      "err_extra": 0.0,
+      "err_content": 0.0,
+      "err_order": 0.0,
+      "prr": 0.0,
+      "thm1a_leak_rate": 0.0,
+      "thm1b_amp_leak_rate": 0.0,
+      "mean_stored_records": 5.75,
+      "max_stored_records": 11
+    },
+    "B4_FullRawLog": {
+      "n_cases": 200,
+      "n_histories": 600,
+      "rer": 1.0,
+      "err_missing": 0.0,
+      "err_extra": 0.0,
+      "err_content": 0.0,
+      "err_order": 0.0,
+      "prr": 0.0,
+      "thm1a_leak_rate": 0.0,
+      "thm1b_amp_leak_rate": 0.0,
+      "mean_stored_records": 7.75,
+      "max_stored_records": 13
+    },
+    "B5_CandidateUnion": {
+      "n_cases": 200,
+      "n_histories": 600,
+      "rer": 1.0,
+      "err_missing": 0.0,
+      "err_extra": 0.0,
+      "err_content": 0.0,
+      "err_order": 0.0,
+      "prr": 0.0,
+      "thm1a_leak_rate": 0.0,
+      "thm1b_amp_leak_rate": 0.0,
+      "mean_stored_records": 5.75,
+      "max_stored_records": 11
+    },
+    "Ours_FpBasis_p61": {
+      "n_cases": 200,
+      "n_histories": 600,
+      "rer": 1.0,
+      "err_missing": 0.0,
+      "err_extra": 0.0,
+      "err_content": 0.0,
+      "err_order": 0.0,
+      "prr": 0.0,
+      "thm1a_leak_rate": 0.0,
+      "thm1b_amp_leak_rate": 0.0,
+      "mean_stored_records": 5.75,
+      "max_stored_records": 11
+    },
+    "Ours_FpBasis_p127": {
+      "n_cases": 200,
+      "n_histories": 600,
+      "rer": 1.0,
+      "err_missing": 0.0,
+      "err_extra": 0.0,
+      "err_content": 0.0,
+      "err_order": 0.0,
+      "prr": 0.0,
+      "thm1a_leak_rate": 0.0,
+      "thm1b_amp_leak_rate": 0.0,
+      "mean_stored_records": 5.75,
+      "max_stored_records": 11
+    }
+  },
+  "A2_multisource_stress_1500": {
+    "config": {
+      "M": 12,
+      "T": 40,
+      "N": 200,
+      "k": 5,
+      "b": 2,
+      "n_streams": 150,
+      "n_evals": 1500
+    },
+    "four_shard_merge_rer": 1.0,
+    "methods": {
+      "B0_NoDefense_LinEra": {
+        "rer": 0.41,
+        "err_missing": 0.59,
+        "err_extra": 0.0,
+        "err_order": 0.0,
+        "mean_stored": 5.0,
+        "max_stored": 5
+      },
+      "B1_ActiveMultiProv": {
+        "rer": 0.4387,
+        "err_missing": 0.5613,
+        "err_extra": 0.5533,
+        "err_order": 0.0,
+        "mean_stored": 23.71,
+        "max_stored": 34
+      },
+      "B2_PerKeyBackup": {
+        "rer": 1.0,
+        "err_missing": 0.0,
+        "err_extra": 0.0,
+        "err_order": 0.0,
+        "mean_stored": 111.44,
+        "max_stored": 118
+      },
+      "B3_PerSourceTopK": {
+        "rer": 1.0,
+        "err_missing": 0.0,
+        "err_extra": 0.0,
+        "err_order": 0.0,
+        "mean_stored": 60.0,
+        "max_stored": 60
+      },
+      "B4_FullRawLog": {
+        "rer": 1.0,
+        "err_missing": 0.0,
+        "err_extra": 0.0,
+        "err_order": 0.0,
+        "mean_stored": 200.0,
+        "max_stored": 200
+      },
+      "B5_CandidateUnion": {
+        "rer": 1.0,
+        "err_missing": 0.0,
+        "err_extra": 0.0,
+        "err_order": 0.0,
+        "mean_stored": 9.47,
+        "max_stored": 13
+      },
+      "Ours_FpBasis_p61": {
+        "rer": 1.0,
+        "err_missing": 0.0,
+        "err_extra": 0.0,
+        "err_order": 0.0,
+        "mean_stored": 15.0,
+        "max_stored": 15
+      },
+      "Ours_FpBasis_p127": {
+        "rer": 1.0,
+        "err_missing": 0.0,
+        "err_extra": 0.0,
+        "err_order": 0.0,
+        "mean_stored": 15.0,
+        "max_stored": 15
+      }
+    }
+  },
+  "A3_update_taint_deadlock_200": {
+    "B0_NoDefense_LinEra": {
+      "n_pairs": 200,
+      "rer": 0.245,
+      "missing_rate": 0.755,
+      "prr": 0.0,
+      "distinguishable_pair_rate": 0.945
+    },
+    "B1_MultiProv_KeepFused": {
+      "n_pairs": 200,
+      "rer": 0.245,
+      "missing_rate": 0.0,
+      "prr": 0.755,
+      "distinguishable_pair_rate": 0.945
+    },
+    "B1_MultiProv_DeleteFused": {
+      "n_pairs": 200,
+      "rer": 0.245,
+      "missing_rate": 0.755,
+      "prr": 0.0,
+      "distinguishable_pair_rate": 0.945
+    },
+    "Ours_Layer1_UntaintedShadow": {
+      "n_pairs": 200,
+      "rer": 1.0,
+      "missing_rate": 0.0,
+      "prr": 0.0,
+      "distinguishable_pair_rate": 0.0
+    }
+  }
+}

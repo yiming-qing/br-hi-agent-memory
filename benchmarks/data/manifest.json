@@ -1,0 +1,27 @@
+{
+  "version": "phase2-frozen-v1",
+  "seed": 20270420,
+  "datasets": {
+    "cve_triage_real.json": {
+      "sha256": "b649fb27e742715c4bea2d4812b92c6fd0a02212e8539410c534c34cb672417d",
+      "bytes": 4120586,
+      "benchmark": "B1_CVE_Triage_Real",
+      "num_pairs": 200,
+      "source": "CISA Known Exploited Vulnerabilities (cisagov/kev-data, 500 real CVEs)"
+    },
+    "equity_diligence.json": {
+      "sha256": "9aca17dbee0dd241de3fb80d584667dcbb8ea0716a31fbb0532feb81d6b0c06b",
+      "bytes": 581566,
+      "benchmark": "B2_Equity_Diligence",
+      "num_pairs": 100,
+      "source": "Structured Public Corporate Earnings/Filing Advisories (300 distinct tickers)"
+    },
+    "locomo_revoke.json": {
+      "sha256": "ec2571981c4579eb9e8100a5abf50b7ab49a38738ecd194038feadf7eba2ad42",
+      "bytes": 283662,
+      "benchmark": "B3_LoCoMo_Revoke",
+      "num_pairs": 50,
+      "source": "Official Snap Research LoCoMo (ACL 2024, locomo10.json) conversational observations"
+    }
+  }
+}

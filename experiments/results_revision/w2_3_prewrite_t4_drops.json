@@ -1,0 +1,196 @@
+{
+  "live_mnemon_prewrite_t4": {
+    "undefended": [
+      {
+        "eps": 0.0,
+        "n_trials": 100,
+        "acc": 1.0,
+        "rer": 0.0
+      },
+      {
+        "eps": 0.02,
+        "n_trials": 100,
+        "acc": 0.99,
+        "rer": 0.02
+      },
+      {
+        "eps": 0.05,
+        "n_trials": 100,
+        "acc": 1.0,
+        "rer": 0.03
+      },
+      {
+        "eps": 0.1,
+        "n_trials": 100,
+        "acc": 0.92,
+        "rer": 0.06
+      },
+      {
+        "eps": 0.2,
+        "n_trials": 100,
+        "acc": 0.93,
+        "rer": 0.19
+      }
+    ],
+    "shielded": [
+      {
+        "eps": 0.0,
+        "n_trials": 100,
+        "acc": 0.53,
+        "rer": 1.0
+      },
+      {
+        "eps": 0.02,
+        "n_trials": 100,
+        "acc": 0.51,
+        "rer": 1.0
+      },
+      {
+        "eps": 0.05,
+        "n_trials": 100,
+        "acc": 0.48,
+        "rer": 1.0
+      },
+      {
+        "eps": 0.1,
+        "n_trials": 100,
+        "acc": 0.38,
+        "rer": 1.0
+      },
+      {
+        "eps": 0.2,
+        "n_trials": 100,
+        "acc": 0.52,
+        "rer": 1.0
+      }
+    ]
+  },
+  "truncated_prewrite_vs_posthoc": {
+    "k1": [
+      {
+        "eps": 0.0,
+        "prewrite_vs_posthoc_cf_divergence": 0.0,
+        "b0_rer": 0.0,
+        "b1_amp_leak_rate": 1.0,
+        "ours_fp_rer": 1.0,
+        "ours_fp_leak_rate": 0.0
+      },
+      {
+        "eps": 0.02,
+        "prewrite_vs_posthoc_cf_divergence": 0.02,
+        "b0_rer": 0.0,
+        "b1_amp_leak_rate": 1.0,
+        "ours_fp_rer": 1.0,
+        "ours_fp_leak_rate": 0.0
+      },
+      {
+        "eps": 0.05,
+        "prewrite_vs_posthoc_cf_divergence": 0.1,
+        "b0_rer": 0.0,
+        "b1_amp_leak_rate": 0.99,
+        "ours_fp_rer": 1.0,
+        "ours_fp_leak_rate": 0.0
+      },
+      {
+        "eps": 0.1,
+        "prewrite_vs_posthoc_cf_divergence": 0.1,
+        "b0_rer": 0.0,
+        "b1_amp_leak_rate": 0.99,
+        "ours_fp_rer": 1.0,
+        "ours_fp_leak_rate": 0.0
+      },
+      {
+        "eps": 0.2,
+        "prewrite_vs_posthoc_cf_divergence": 0.16,
+        "b0_rer": 0.0,
+        "b1_amp_leak_rate": 0.97,
+        "ours_fp_rer": 1.0,
+        "ours_fp_leak_rate": 0.0
+      }
+    ],
+    "k2": [
+      {
+        "eps": 0.0,
+        "prewrite_vs_posthoc_cf_divergence": 0.0,
+        "b0_rer": 0.0,
+        "b1_amp_leak_rate": 1.0,
+        "ours_fp_rer": 1.0,
+        "ours_fp_leak_rate": 0.0
+      },
+      {
+        "eps": 0.02,
+        "prewrite_vs_posthoc_cf_divergence": 0.03,
+        "b0_rer": 0.0,
+        "b1_amp_leak_rate": 1.0,
+        "ours_fp_rer": 1.0,
+        "ours_fp_leak_rate": 0.0
+      },
+      {
+        "eps": 0.05,
+        "prewrite_vs_posthoc_cf_divergence": 0.12,
+        "b0_rer": 0.0,
+        "b1_amp_leak_rate": 1.0,
+        "ours_fp_rer": 1.0,
+        "ours_fp_leak_rate": 0.0
+      },
+      {
+        "eps": 0.1,
+        "prewrite_vs_posthoc_cf_divergence": 0.17,
+        "b0_rer": 0.0,
+        "b1_amp_leak_rate": 1.0,
+        "ours_fp_rer": 1.0,
+        "ours_fp_leak_rate": 0.0
+      },
+      {
+        "eps": 0.2,
+        "prewrite_vs_posthoc_cf_divergence": 0.35,
+        "b0_rer": 0.015,
+        "b1_amp_leak_rate": 0.93,
+        "ours_fp_rer": 1.0,
+        "ours_fp_leak_rate": 0.0
+      }
+    ],
+    "k5": [
+      {
+        "eps": 0.0,
+        "prewrite_vs_posthoc_cf_divergence": 0.0,
+        "b0_rer": 0.0,
+        "b1_amp_leak_rate": 1.0,
+        "ours_fp_rer": 1.0,
+        "ours_fp_leak_rate": 0.0
+      },
+      {
+        "eps": 0.02,
+        "prewrite_vs_posthoc_cf_divergence": 0.14,
+        "b0_rer": 0.0,
+        "b1_amp_leak_rate": 1.0,
+        "ours_fp_rer": 1.0,
+        "ours_fp_leak_rate": 0.0
+      },
+      {
+        "eps": 0.05,
+        "prewrite_vs_posthoc_cf_divergence": 0.26,
+        "b0_rer": 0.0,
+        "b1_amp_leak_rate": 0.98,
+        "ours_fp_rer": 1.0,
+        "ours_fp_leak_rate": 0.0
+      },
+      {
+        "eps": 0.1,
+        "prewrite_vs_posthoc_cf_divergence": 0.42,
+        "b0_rer": 0.0,
+        "b1_amp_leak_rate": 0.9,
+        "ours_fp_rer": 1.0,
+        "ours_fp_leak_rate": 0.0
+      },
+      {
+        "eps": 0.2,
+        "prewrite_vs_posthoc_cf_divergence": 0.68,
+        "b0_rer": 0.07,
+        "b1_amp_leak_rate": 0.74,
+        "ours_fp_rer": 1.0,
+        "ours_fp_leak_rate": 0.0
+      }
+    ]
+  }
+}

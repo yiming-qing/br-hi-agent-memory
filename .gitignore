@@ -1,0 +1,12 @@
+__pycache__/
+*.pyc
+.pytest_cache/
+tmp_*/
+.env
+.venv/
+*.aux
+*.bbl
+*.blg
+*.log
+*.out
+*.toc

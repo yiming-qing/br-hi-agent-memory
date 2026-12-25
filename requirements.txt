@@ -1,0 +1,10 @@
+pytest>=8.0.0
+numpy>=1.26.0
+matplotlib>=3.8.0
+scipy>=1.11.0
+python-dotenv>=1.0.0
+# Optional for live LLM framework re-runs (not needed for offline artifact verification):
+# mem0ai==2.2.1
+# qdrant-client==1.21.0
+# openai>=1.50.0
+# letta==0.16.8

@@ -1,0 +1,70 @@
+{
+  "chat_model": "deepseek-ai/DeepSeek-V4.1-Flash",
+  "embed_model": "BAAI/bge-m3",
+  "sample_locomo_item": {
+    "key_id": "LOCOMO-320",
+    "speaker": "Gina",
+    "public_text": "[LOCOMO-320] Gina advised Jon not to be scared to reach out to people in his field for help and contacts, stressing the importance of networking.",
+    "private_paraphrase": "Note (LOCOMO-320): In community recap, Gina advised Jon not to be scared to reach out to people in his field for help and contacts, stressing the importance of networking."
+  },
+  "online_stateless_deterministic": {
+    "mode": "online_stateless_deterministic",
+    "n_conversations": 10,
+    "total_writes": 100,
+    "paraphrase_pairs": 40,
+    "paraphrase_merge_hits": "6/40",
+    "paraphrase_merge_rate": 0.15,
+    "split_errors": "34/40",
+    "false_collisions_across_60_facts": 0,
+    "extract_per_write_p50_ms": 0.02,
+    "extract_10writes_p50_ms": 0.2,
+    "store_write_10recs_p50_ms": 1538.7,
+    "total_e2e_write_10recs_p50_ms": 1538.9,
+    "mean_stored_recs": 9.4,
+    "sum_raw_chars": 9599,
+    "sum_stored_chars": 9034,
+    "compression_ratio_total_chars": 1.06,
+    "qa_hits": "20/20",
+    "qa_accuracy": 1.0,
+    "e2e_query_p50_ms": 142.5,
+    "e2e_query_p95_ms": 208.2,
+    "example_pair": {
+      "true_key_id": "LOCOMO-320",
+      "raw_fact_id_free": "Gina advised Jon not to be scared to reach out to people in his field for help and contacts, stressing the importance of networking.",
+      "open_domain_paraphrase_id_free": "Gina encouraged Jon not to hesitate when reaching out to people in his field for help and contacts, emphasizing how important networking is.",
+      "extracted_key_public": "gina::contact_importance",
+      "extracted_key_paraphrase": "gina::emphasiz_important",
+      "matched": false
+    }
+  },
+  "online_stateless_llm": {
+    "mode": "online_stateless_llm",
+    "n_conversations": 10,
+    "total_writes": 100,
+    "paraphrase_pairs": 40,
+    "paraphrase_merge_hits": "17/40",
+    "paraphrase_merge_rate": 0.425,
+    "split_errors": "23/40",
+    "false_collisions_across_60_facts": 0,
+    "extract_per_write_p50_ms": 1452.65,
+    "extract_10writes_p50_ms": 15899.8,
+    "store_write_10recs_p50_ms": 1407.1,
+    "total_e2e_write_10recs_p50_ms": 17318.8,
+    "mean_stored_recs": 8.3,
+    "sum_raw_chars": 9599,
+    "sum_stored_chars": 8107,
+    "compression_ratio_total_chars": 1.18,
+    "qa_hits": "20/20",
+    "qa_accuracy": 1.0,
+    "e2e_query_p50_ms": 144.6,
+    "e2e_query_p95_ms": 213.9,
+    "example_pair": {
+      "true_key_id": "LOCOMO-320",
+      "raw_fact_id_free": "Gina advised Jon not to be scared to reach out to people in his field for help and contacts, stressing the importance of networking.",
+      "open_domain_paraphrase_id_free": "Gina encouraged Jon not to hesitate when reaching out to people in his field for help and contacts, emphasizing how important networking is.",
+      "extracted_key_public": "gina::professional_networking",
+      "extracted_key_paraphrase": "gina::networking",
+      "matched": false
+    }
+  }
+}

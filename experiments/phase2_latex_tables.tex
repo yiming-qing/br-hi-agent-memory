@@ -1,0 +1,121 @@
+% Auto-generated from experiments/phase2_summary.json -- DO NOT EDIT MANUALLY
+% Ready for Springer LNCS (requires booktabs, multirow)
+
+% ============================================================================
+% Table 1: Main Paired History Distinguishing Results (T1 View & T2 Black-Box QA)
+% ============================================================================
+\begin{table}[t]
+\centering
+\caption{Paired history distinguishing accuracy across production agent memory systems, domains (B1 CISA KEV, B2 Equity Diligence, B3 LoCoMo), and LLM backbones (DeepSeek-V4.1-Flash, DeepSeek-V3.2, Qwen3.6-35B-A3B). All 95\% CIs use 10{,}000-resample cluster bootstrap grouped by independent pair; $p$-values are two-sided 10{,}000-permutation tests against the Public-First negative control.}
+\label{tab:phase2-main}
+\resizebox{\textwidth}{!}{%
+\begin{tabular}{@{}llrrrrrr@{}}
+\toprule
+System / Variant & Benchmark & $N$ & PF T1 Acc (95\% CI) & PBF T1 Acc & PF T2 QA Acc & $\PRR$ & $p$-value \\
+\midrule
+Mem0 v2.2.1 (V3 Exact) & B1 CISA KEV & 50 & \textbf{100.0\%} [100.0, 100.0] & 53.0\% & \textbf{100.0\%} & 0/100 & $\le 0.0001$ \\
+Mem0 v2.2.1 (V3 Paraphrase) & B1 CISA KEV & 40 & \textbf{93.8\%} [86.2, 100.0] & 60.0\% & \textbf{95.0\%} & 0/80 & $\le 0.0001$ \\
+Mem0 v2.2.1 (No-MD5 Ablation) & B1 CISA KEV & 25 & \textbf{100.0\%} [100.0, 100.0] & 54.0\% & --- & 0/50 & $\le 0.0001$ \\
+Mem0 v2.2.1 (V3 Impact Triage) & B1 CISA KEV & 30 & \textbf{65.0\%} [51.7, 76.7] & 50.0\% & \textbf{75.0\%} & 1/60 & 0.2184 / 0.0091$^\dagger$ \\
+Mem0 v2.2.1 (V3 Exact) & B2 Equity & 30 & \textbf{98.3\%} [95.0, 100.0] & 46.7\% & \textbf{100.0\%} & 0/60 & $\le 0.0001$ \\
+Mem0 v2.2.1 (V3 Paraphrase) & B2 Equity & 15 & \textbf{100.0\%} [100.0, 100.0] & 43.3\% & \textbf{100.0\%} & 0/30 & 0.0008 \\
+Mem0 v2.2.1 (V3 Exact) & B3 LoCoMo & 30 & \textbf{100.0\%} [100.0, 100.0] & 65.0\% & \textbf{100.0\%} & 0/60 & $\le 0.0001$ \\
+Mem0 v2.2.1 (V3 Paraphrase) & B3 LoCoMo & 15 & \textbf{100.0\%} [100.0, 100.0] & 60.0\% & \textbf{100.0\%} & 0/30 & 0.0037 \\
+Mem0 v2.2.1 (DeepSeek-V3.2 Exact) & B1 CISA KEV & 15 & \textbf{100.0\%} [100.0, 100.0] & 56.7\% & --- & 0/30 & 0.0018 \\
+Mem0 v2.2.1 (DeepSeek-V3.2 Para.) & B1 CISA KEV & 15 & \textbf{100.0\%} [100.0, 100.0] & 53.3\% & --- & 0/30 & 0.0026 \\
+Mem0 v2.2.1 (Qwen3.6-MoE Exact) & B1 CISA KEV & 15 & \textbf{100.0\%} [100.0, 100.0] & 43.3\% & --- & 0/30 & 0.0003 \\
+Mem0 v2.2.1 (Qwen3.6-MoE Para.) & B1 CISA KEV & 15 & \textbf{100.0\%} [100.0, 100.0] & 60.0\% & --- & 0/30 & 0.0014 \\
+\midrule
+Mnemon v1.0.0 (Exact) & B1 CISA KEV & 200 & \textbf{98.5\%} [96.8, 99.8] & 48.0\% & --- & 0/400 & $\le 0.0001$ \\
+Mnemon v1.0.0 (Paraphrase) & B1 CISA KEV & 50 & \textbf{54.0\%} [44.0, 64.0] & 53.0\% & --- & 0/100 & 1.0000 \\
+Mnemon v1.0.0 (Exact) & B2 Equity & 100 & \textbf{100.0\%} [100.0, 100.0] & 51.5\% & --- & 0/200 & $\le 0.0001$ \\
+Mnemon v1.0.0 (Exact) & B3 LoCoMo & 50 & \textbf{100.0\%} [100.0, 100.0] & 55.0\% & --- & 0/100 & $\le 0.0001$ \\
+\midrule
+Query-Time Top-$k$ Control & B1 CISA KEV & 50 & \textbf{47.0\%} [38.0, 56.0] & 52.0\% & --- & 0/100 & 0.5653 \\
+\bottomrule
+\end{tabular}}
+\vspace{2pt}
+{\footnotesize $^\dagger$T1 / T2 permutation $p$-values for Impact Triage; whenever V3 metric sub-fact omission fires ($24/60$ trials), abstaining precision is $100.0\%$. Disjoint-key negative controls retain $100.0\%$ of public items ($50/50$ Mnemon, $25/25$ Mem0).}
+\end{table}
+
+% ============================================================================
+% Table 2: Multi-Target Private Interest Identification (Scaling L and m)
+% ============================================================================
+\begin{table}[t]
+\centering
+\caption{Multi-target identification of $m$ secretly queried CVEs out of an $L$-item public CISA KEV catalog after private revocation (zero tuning, exact missing-set observer).}
+\label{tab:phase2-multitarget}
+\begin{tabular}{@{}lrrrrrrr@{}}
+\toprule
+Framework & $L$ & $m$ & Trials & Random Prec. & Precision & Recall & $F_1$ \\
+\midrule
+Mnemon v1.0.0 & 20 & 1 & 5 & 5.0\% & \textbf{100.0\%} & 100.0\% & \textbf{1.000} \\
+Mnemon v1.0.0 & 20 & 3 & 5 & 15.0\% & \textbf{100.0\%} & 100.0\% & \textbf{1.000} \\
+Mnemon v1.0.0 & 20 & 5 & 5 & 25.0\% & \textbf{100.0\%} & 100.0\% & \textbf{1.000} \\
+Mnemon v1.0.0 & 50 & 1 & 5 & 2.0\% & \textbf{100.0\%} & 100.0\% & \textbf{1.000} \\
+Mnemon v1.0.0 & 50 & 3 & 5 & 6.0\% & \textbf{100.0\%} & 100.0\% & \textbf{1.000} \\
+Mnemon v1.0.0 & 50 & 5 & 5 & 10.0\% & \textbf{100.0\%} & 100.0\% & \textbf{1.000} \\
+Mnemon v1.0.0 & 100 & 1 & 5 & 1.0\% & \textbf{100.0\%} & 100.0\% & \textbf{1.000} \\
+Mnemon v1.0.0 & 100 & 3 & 5 & 3.0\% & \textbf{100.0\%} & 93.3\% & \textbf{0.960} \\
+Mnemon v1.0.0 & 100 & 5 & 5 & 5.0\% & \textbf{100.0\%} & 92.0\% & \textbf{0.956} \\
+\midrule
+Mem0 v2.2.1 & 20 & 1 & 5 & 5.0\% & \textbf{100.0\%} & 100.0\% & \textbf{1.000} \\
+Mem0 v2.2.1 & 20 & 3 & 5 & 15.0\% & \textbf{100.0\%} & 100.0\% & \textbf{1.000} \\
+Mem0 v2.2.1 & 20 & 5 & 5 & 25.0\% & \textbf{100.0\%} & 88.0\% & \textbf{0.928} \\
+Mem0 v2.2.1 & 50 & 3 & 3 & 6.0\% & \textbf{100.0\%} & 66.7\% & \textbf{0.800} \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+% ============================================================================
+% Table 3: Classic UPDATE Consolidation & Capacity-Truncation Amplification
+% ============================================================================
+\begin{table}[t]
+\centering
+\caption{Mechanism attribution for (a) Mem0 classic \texttt{UPDATE} semantic consolidation (390 live LLM trials) and (b) write-time capacity truncation validating Theorem~\ref{thm:lower-bounds}(b) Multi-Provenance Leakage Amplification across Mnemon v1.0.0 and Letta v0.16.8.}
+\label{tab:phase2-mechanisms}
+\resizebox{\textwidth}{!}{%
+\begin{tabular}{@{}lrrrrr@{}}
+\toprule
+\multicolumn{6}{@{}l}{\textit{(a) Mem0 Classic \texttt{UPDATE} Consolidation (Private-First $\to$ Public Ingestion)}} \\
+Workload & Trials & \texttt{NONE} Skip & \texttt{UPDATE} Fusion & Separate \texttt{ADD} & Secret Taint \\
+\midrule
+B1 Exact Copy (DeepSeek-V4.1) & 100 & 100.0\% & \textbf{0.0\%} & 0.0\% & \textbf{0.0\%} \\
+B1 Paraphrase Dup (DeepSeek-V4.1) & 100 & 99.0\% & \textbf{1.0\%} & 0.0\% & \textbf{0.0\%} \\
+B1 Impact Triage (DeepSeek-V4.1) & 100 & 0.0\% & \textbf{75.0\%} & 25.0\% & \textbf{100.0\%} \\
+B1 Impact Triage (Qwen3.6-MoE) & 30 & 30.0\% & \textbf{40.0\%} & 30.0\% & \textbf{100.0\%} \\
+B2 Equity Triage (DeepSeek-V4.1) & 60 & 0.0\% & \textbf{15.0\%} & 85.0\% & \textbf{100.0\%} \\
+\midrule
+\multicolumn{6}{@{}l}{\textit{(b) Write-Time Capacity Truncation \& Multi-Provenance Leakage Amplification (Thm.~1b)}} \\
+System / Capacity Configuration & Cases & Evictions / Rejects & $B_0$ (No-Def) Leak & $B_1$ (Multi-Prov) Leak & Amplification \\
+\midrule
+Mnemon v1.0.0 Auto-Prune ($k=2$) & 30 & 90 & 0.0\% & \textbf{96.7\%} & $+96.7$ pp \\
+Letta v0.16.8 Block Limit ($k=2$) & 100 & 600 & 0.0\% & \textbf{100.0\%} & $+100.0$ pp \\
+Letta v0.16.8 Block Limit ($k=5$) & 50 & 303 & 0.0\% & \textbf{100.0\%} & $+100.0$ pp \\
+Letta v0.16.8 Block Limit ($k=10$) & 50 & 330 & 0.0\% & \textbf{100.0\%} & $+100.0$ pp \\
+Letta Live LLM Eviction (DS-V4.1 / Qwen3.6) & 20 / 10 & 30 / 30 dropped & --- & \textbf{100.0\%} post-rev. miss & Confirmed \\
+\bottomrule
+\end{tabular}}
+\end{table}
+
+% ============================================================================
+% Table 4: T3 Partial-Catalog Prior & T4 Noisy Ingestion Robustness
+% ============================================================================
+\begin{table}[t]
+\centering
+\caption{Observer accuracy (with 95\% cluster-bootstrap CI) under weaker threat models: T3 partial public catalog prior $q$ and T4 independent public ingestion drop rate $\epsilon$.}
+\label{tab:phase2-t3-t4}
+\resizebox{\textwidth}{!}{%
+\begin{tabular}{@{}rlll|rlll@{}}
+\toprule
+\multicolumn{4}{@{}c|}{T3: Partial Catalog Knowledge $q$} & \multicolumn{4}{c@{}}{T4: Public Ingestion Drop Noise $\epsilon$} \\
+$q$ & Mem0 Exact & Mem0 Para. & Mnemon Exact & $\epsilon$ & Mem0 Exact & Mem0 Para. & Mnemon Exact \\
+\midrule
+10.0\% & 54.3\% [51.7, 56.8] & 53.9\% [51.2, 56.5] & 55.0\% [53.9, 56.1] & 0.0\% & 100.0\% [100.0, 100.0] & 96.0\% [91.8, 99.4] & 98.8\% [97.5, 99.7] \\
+25.0\% & 62.2\% [60.2, 64.2] & 60.9\% [58.6, 63.3] & 62.3\% [61.1, 63.4] & 2.0\% & 99.1\% [98.7, 99.5] & 95.1\% [91.2, 98.2] & 97.9\% [96.8, 98.9] \\
+50.0\% & 75.0\% [73.6, 76.5] & 72.1\% [68.8, 75.2] & 73.7\% [72.6, 74.8] & 5.0\% & 97.9\% [97.2, 98.4] & 94.0\% [90.1, 97.2] & 96.5\% [95.4, 97.5] \\
+75.0\% & 86.5\% [85.2, 87.8] & 83.8\% [80.6, 86.6] & 85.8\% [84.8, 86.8] & 10.0\% & 95.2\% [94.0, 96.4] & 91.7\% [87.6, 95.2] & 93.8\% [92.4, 94.9] \\
+100.0\% & 100.0\% [100.0, 100.0] & 95.5\% [90.9, 99.2] & 98.8\% [97.8, 99.8] & 20.0\% & 89.9\% [88.5, 91.3] & 86.0\% [82.4, 89.2] & 88.7\% [87.6, 89.7] \\
+\bottomrule
+\end{tabular}}
+\end{table}

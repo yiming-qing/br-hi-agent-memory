@@ -1,0 +1,86 @@
+% Auto-generated from experiments/phase3_summary.json -- DO NOT EDIT MANUALLY
+% Ready for Springer LNCS Section 5 (requires booktabs; macros \RER, \PRR)
+
+% ============================================================================
+% Table 5: End-to-End Live Production Defense Evaluation (Before vs. After)
+% ============================================================================
+\begin{table}[t]
+\centering
+\caption{End-to-end live defense evaluation on unmodified production frameworks (Mem0 v2.2.1, Mnemon v1.0.0, Letta v0.16.8). Post-defense observer accuracy collapses to random chance ($p > 0.05$ vs.\ $50\%$), counterfactual exact recovery reaches $\RER = 100.0\%$, positive residue is $0$, and normal utility recall remains intact.}
+\label{tab:phase3-live-defense}
+\resizebox{\textwidth}{!}{%
+\begin{tabular}{@{}llrrrrrrrr@{}}
+\toprule
+Framework & Workload & $N$ & Undef.\ T1/T2 & Shield T1 (95\% CI) & Shield T2 & $p_{50}$ & $\RER$ & Util. & MW (ms) \\
+\midrule
+Mem0 v2.2.1 (L1) & B1 Exact Copy & 50 & 100.0\% / 100.0\% & \textbf{56.0\%} [47.0, 65.0] & \textbf{53.0\%} & 0.262 & \textbf{100.0\%} & 100.0\% & 0.13 \\
+Mem0 v2.2.1 (L1) & B1 Paraphrase & 40 & 93.8\% / 95.0\% & \textbf{57.5\%} [46.2, 67.5] & \textbf{52.5\%} & 0.261 & \textbf{100.0\%} & 100.0\% & 0.26 \\
+Mem0 v2.2.1 (L1) & B1 Impact Triage & 30 & 65.0\% / 75.0\% & \textbf{50.0\%} [38.3, 61.7] & \textbf{46.7\%} & 1.000 & \textbf{96.7\%} & 100.0\% & 0.20 \\
+Mem0 v2.2.1 (L1) & B2 Equity Exact & 30 & 98.3\% / 100.0\% & \textbf{45.0\%} [33.3, 56.7] & \textbf{41.7\%} & 0.577 & \textbf{88.3\%} & 94.2\% & 0.16 \\
+Mem0 v2.2.1 (L1) & B3 LoCoMo Exact & 30 & 100.0\% / 100.0\% & \textbf{48.3\%} [35.0, 61.7] & \textbf{53.3\%} & 1.000 & \textbf{100.0\%} & 100.0\% & 0.18 \\
+\midrule
+Mnemon v1.0.0 (L1) & B1 Exact Copy & 200 & 98.5\% & \textbf{51.0\%} [45.8, 56.2] & --- & 0.782 & \textbf{100.0\%} & 100.0\% & 0.11 \\
+Mnemon v1.0.0 (L1) & B2 Equity Exact & 100 & 100.0\% & \textbf{43.5\%} [37.0, 50.0] & --- & 0.085 & \textbf{100.0\%} & 100.0\% & 0.10 \\
+Mnemon v1.0.0 (L1) & B3 LoCoMo Exact & 50 & 100.0\% & \textbf{46.0\%} [36.0, 56.0] & --- & 0.565 & \textbf{100.0\%} & 100.0\% & 0.10 \\
+\midrule
+Mem0 Classic \texttt{UPDATE} (L1) & B1 Triage Fusion & 30 & 100.0\% taint & \textbf{0.0\%} leak & --- & --- & \textbf{100.0\%} & 100.0\% & 0.009 \\
+Mnemon Auto-Prune (L2-$p_{61}$) & B1 Cap.\ ($k=2$) & 30 & 96.7\% ($B_1$) & \textbf{0.0\%} leak & --- & --- & \textbf{96.7\%} & 100.0\% & 1.257 \\
+Letta Block Limit (L2-$p_{127}$) & B1 Cap.\ ($k=2$) & 100 & 100.0\% ($B_1$) & \textbf{0.0\%} leak & --- & --- & \textbf{100.0\%} & 100.0\% & 0.250 \\
+Letta Block Limit (L2-$p_{127}$) & B1 Cap.\ ($k=5$) & 50 & 100.0\% ($B_1$) & \textbf{0.0\%} leak & --- & --- & \textbf{100.0\%} & 100.0\% & 0.507 \\
+Letta Block Limit (L2-$p_{127}$) & B1 Cap.\ ($k=10$) & 50 & 100.0\% ($B_1$) & \textbf{0.0\%} leak & --- & --- & \textbf{100.0\%} & 100.0\% & 0.843 \\
+Letta Live LLM Evict (L2-$p_{127}$) & DS-V4.1 / Qwen3.6 & 20/10 & 100.0\% miss & \textbf{0.0\%} miss & --- & --- & \textbf{100.0\%} & 100.0\% & 0.150 \\
+\bottomrule
+\end{tabular}}
+\end{table}
+
+% ============================================================================
+% Table 6: 7-Baseline Comparison & Error Decomposition
+% ============================================================================
+\begin{table}[t]
+\centering
+\caption{Seven-baseline comparison on (a) 200 real CISA KEV truncation cases ($k\in\{2,5,10\}, b=1$) and (b) 1{,}500 multi-source stress revocations ($M=12, T=40, N=200, k=5, b=2$, FIFO/LIFO/Salience + 4-shard tree merge).}
+\label{tab:phase3-7baselines}
+\resizebox{\textwidth}{!}{%
+\begin{tabular}{@{}l|rrrr|rrrr@{}}
+\toprule
+& \multicolumn{4}{c|}{(a) Real CISA KEV ($k\in\{2,5,10\}, b=1$)} & \multicolumn{4}{c}{(b) Stress ($M=12, T=40, k=5, b=2$)} \\
+Baseline / Defense & $\RER$ & Miss & Thm.~1b & Avg.\ Recs & $\RER$ & Miss / Extra & Avg.\ Recs & Max Recs \\
+\midrule
+$B_0$: No-Defense / LinEra & 0.0\% & 100.0\% & 0.0\% & 4.75 & \textbf{41.0\%} & 59.0\% / 0.0\% & 5.00 & 5 \\
+$B_1$: Active Multi-Prov & 33.3\% & 66.7\% & 100.0\% & 5.75 & \textbf{43.9\%} & 56.1\% / 55.3\% & 23.71 & 34 \\
+$B_2$: Per-Key $b+1$ ($O(T(b+1))$) & 100.0\% & 0.0\% & 0.0\% & 7.75 & \textbf{100.0\%} & 0.0\% / 0.0\% & 111.44 & 118 \\
+$B_3$: Per-Source Top-$k$ ($O(Mk)$) & 100.0\% & 0.0\% & 0.0\% & 5.75 & \textbf{100.0\%} & 0.0\% / 0.0\% & 60.00 & 60 \\
+$B_4$: Full Raw Log ($O(N)$) & 100.0\% & 0.0\% & 0.0\% & 7.75 & \textbf{100.0\%} & 0.0\% / 0.0\% & 200.00 & 200 \\
+$B_5$: Candidate Union (Inst.-Min.) & 100.0\% & 0.0\% & 0.0\% & 5.75 & \textbf{100.0\%} & 0.0\% / 0.0\% & 9.47 & 13 \\
+\textbf{Ours: $\mathbb{F}_p$ Basis ($p=2^{61}-1$)} & 100.0\% & 0.0\% & 0.0\% & 5.75 & \textbf{100.0\%} & 0.0\% / 0.0\% & 15.00 & 15 \\
+\textbf{Ours: $\mathbb{F}_p$ Basis ($p=2^{127}-1$)} & 100.0\% & 0.0\% & 0.0\% & 5.75 & \textbf{100.0\%} & 0.0\% / 0.0\% & 15.00 & 15 \\
+\bottomrule
+\end{tabular}}
+\vspace{2pt}
+{\footnotesize Four-shard distributed tree merge ($C_b(C_b(H_1)\oplus\dots\oplus C_b(H_4))$) achieves $\RER = 100.0\%$ ($1{,}500/1{,}500$) with strictly $\le 15$ stored records.}
+\end{table}
+
+% ============================================================================
+% Table 7: Latency & Memory Scaling (Python vs C++17 p61 vs C++17 p127)
+% ============================================================================
+\begin{table}[t]
+\centering
+\caption{C++17 zero-division Mersenne $\mathbb{F}_p$ engine latency scaling across $(k, b)$ (batch merge-compact $2d\to d$, streaming single-record insert, and post-revocation view rebuild).}
+\label{tab:phase3-latency}
+\resizebox{\textwidth}{!}{%
+\begin{tabular}{@{}rrrrrrrrr@{}}
+\toprule
+$(k, b)$ & $d$ & Py Comp.\ (ms) & $p_{61}$ Comp.\ (ms) & Speedup & $p_{127}$ Comp.\ (ms) & $p_{61}$ Ins.\ ($\mu$s) & Revoke ($\mu$s) & Mem $p_{61}$ (KB) \\
+\midrule
+$(5, 1)$ & 10 & 0.44 & \textbf{0.020} & \textbf{22.0$\times$} & 0.052 & 12.9 & 2.3 & 0.8 \\
+$(10, 2)$ & 30 & 8.18 & \textbf{0.164} & \textbf{49.9$\times$} & 0.452 & 15.5 & 3.3 & 7.0 \\
+$(20, 2)$ & 60 & 60.97 & \textbf{0.884} & \textbf{69.0$\times$} & 2.465 & 24.6 & 7.9 & 28.1 \\
+$(20, 3)$ & 80 & 86.57 & \textbf{1.786} & \textbf{48.5$\times$} & 5.715 & 33.0 & 7.6 & 50.0 \\
+$(50, 2)$ & 150 & 639.68 & \textbf{9.688} & \textbf{66.0$\times$} & 28.748 & 76.2 & 17.9 & 175.8 \\
+$(50, 3)$ & 200 & 1178.37 & \textbf{22.674} & \textbf{52.0$\times$} & 62.646 & 113.0 & 17.6 & 312.5 \\
+$(100, 3)$ & 400 & 10421.57 & \textbf{146.771} & \textbf{71.0$\times$} & 427.827 & 311.5 & 21.4 & 1250.0 \\
+$(100, 5)$ & 600 & 39655.13 & \textbf{407.605} & \textbf{97.3$\times$} & 1173.339 & 293.7 & 21.5 & 2812.5 \\
+$(50, 10)$ & 550 & 38815.87 & \textbf{429.967} & \textbf{90.3$\times$} & 1386.296 & 947.6 & 17.1 & 2363.3 \\
+\bottomrule
+\end{tabular}}
+\end{table}

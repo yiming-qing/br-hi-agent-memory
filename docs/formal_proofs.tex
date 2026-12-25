@@ -1,0 +1,533 @@
+\documentclass[runningheads]{llncs}
+
+\usepackage[T1]{fontenc}
+\usepackage{amsmath,amssymb,amsfonts}
+\usepackage{microtype}
+\usepackage{xurl}
+\usepackage{booktabs}
+\usepackage[hypertexnames=false]{hyperref}
+\usepackage{algorithm}
+\usepackage{algpseudocode}
+\usepackage[capitalize,noabbrev]{cleveref}
+\emergencystretch=1.5em
+
+% Notation macros
+\newcommand{\Src}{\mathcal{S}}
+\newcommand{\Key}{\mathcal{K}}
+\newcommand{\Prio}{\mathcal{P}}
+\newcommand{\Val}{\mathcal{V}}
+\newcommand{\Rec}{\mathcal{R}}
+\newcommand{\Fp}{\mathbb{F}_p}
+\newcommand{\View}{\mathsf{View}}
+\newcommand{\Adv}{\mathsf{Adv}}
+\newcommand{\RER}{\mathsf{RER}}
+\newcommand{\PRR}{\mathsf{PRR}}
+\newcommand{\TV}{\mathsf{TV}}
+\newcommand{\sortp}{\mathsf{sort}_{\prec}}
+\newcommand{\mmerge}{\oplus}
+\newcommand{\Vk}{V_k}
+\newcommand{\Cb}{C_b}
+\newcommand{\Cbrem}[1]{C_{#1}}
+
+\begin{document}
+
+\title{Formal Security Model and Proofs:\\Bounded-Revocation History Independence for Deduplicated Agent Memory}
+\titlerunning{Formal Security Model and Proofs (ESORICS 2027 Phase 1)}
+\author{ESORICS 2027 Working Theoretical Specification}
+\institute{Project Workspace: \texttt{E:\textbackslash ESORICS2027}}
+\maketitle
+
+\begin{abstract}
+This technical working document establishes the complete, self-contained formal security model, definitions, impossibility bounds, and exact recovery proofs for our ESORICS 2027 submission on \emph{negative erasure leakage} in shared LLM-agent memory. Specifically, we formalize \emph{view-level $(k,b)$-bounded-revocation history independence} (BR-HI), prove its equivalence to exact counterfactual consistency (Proposition~\ref{prop:equiv}), establish baseline space lower bounds together with the counterintuitive \emph{Multi-Provenance Leakage Amplification Theorem} and the \emph{In-Place \texttt{UPDATE} Fusion Deadlock} (Theorem~\ref{thm:baselines}), prove exactness, tightness, and zero-dictionary space bounds for our finite-field $\Fp$ linear-basis buffer (Theorem~\ref{thm:fp-basis}), prove our \emph{Mergeable Sketch and Dynamic Interleaved Revocation Theorem} enabling arbitrary strict priority orders (FIFO, LIFO/Recency, Salience) and dynamic write--revoke epochs (Theorem~\ref{thm:mergeable}), and formalize the boundaries of stateless vs.\ history-dependent semantic extraction (Proposition~\ref{prop:extraction}) and budget exhaustion (Proposition~\ref{prop:exhaustion}). All citations verify against \texttt{paper/refs.bib} using \texttt{splncs04.bst}.
+\end{abstract}
+
+% =============================================================================
+\section{System Model, Notation, and Security Boundaries}
+\label{sec:model}
+% =============================================================================
+
+We model a shared persistent agent memory ingesting candidate facts from multiple sources (e.g., private analyst notes and public vulnerability feeds), maintaining a materialized active view of capacity at most $k$ distinct keys (e.g., a fixed-slot Core Memory block, pinned L1 cache, or bounded materialized view), while raw input logs of length $N \gg k$ expire under data-minimization or retention policies.
+
+\begin{table}[t]
+\centering
+\caption{Summary of formal notation used throughout this document.}
+\label{tab:notation}
+\begin{tabular}{@{}lp{8.6cm}@{}}
+\toprule
+Symbol & Meaning \\
+\midrule
+$\Src, \Key, \Prio, \Val$ & Universes of sources, canonical keys, priority keys, and untainted payloads \\
+$M, T, N$ & Total distinct sources ($M$), distinct keys ($T$), and stream events ($N$) \\
+$k, b$ & Active-view capacity ($k \ge 1$) and cumulative revocation budget ($b \ge 0$) \\
+$r = (s, t, \pi, v)$ & Record with source $s(r)$, key $t(r)$, priority $\pi(r)$, and payload $v(r)$ \\
+$\prec$ & Strict total priority order on $\Prio$ (smaller $\pi$ denotes higher priority) \\
+$H, \sortp(H)$ & Candidate stream $H$ and its unique priority-sorted sequence under $\prec$ \\
+$H_1 \mmerge H_2$ & Priority-sorted merge $\sortp(H_1 \cup H_2)$ of two record streams \\
+$H \setminus D$ & Subsequence of $H$ after removing all records with $s(r) \in D$ \\
+$\Vk(H)$ & Active view: deduplicate $\sortp(H)$ by first-seen key, keep top $k$ keys \\
+$\Cb(H)$ & Isolated backup buffer retained before raw-log expiry ($|\Cb(H)| \le k(b+1)$) \\
+$\Fp, \phi(s,t)$ & Prime field of order $p$ and bivariate Vandermonde map in $\Fp^{k(b+1)}$ \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\paragraph{Records and Strict Priority Ordering.}
+Each ingested candidate record is a tuple $r = (s, t, \pi, v) \in \Rec = \Src \times \Key \times \Prio \times \Val$, where $s = s(r)$ identifies the originating source, $t = t(r)$ is a canonical deduplication key, $\pi = \pi(r)$ is a static priority key drawn from a strictly totally ordered domain $(\Prio, \prec)$, and $v = v(r)$ is the record's untainted content payload. We assume distinct records carry distinct priority keys (achievable via deterministic tie-breaking on a unique record identifier or monotonic ingestion sequence number), so $\prec$ induces a unique canonical order $\sortp(H)$ on any finite stream $H$. This abstraction uniformly captures:
+\begin{itemize}
+    \item \textbf{FIFO (First-Seen Dedup)}: $\pi = (\text{ts}, \text{seq})$ ascending, matching classic first-writer-wins deduplication~\cite{chhikara2025mem0,mnemon2026docs};
+    \item \textbf{LIFO / Recency-First}: $\pi = (-\text{ts}, \text{seq})$, matching recency-biased eviction and Mnemon's \texttt{auto-prune} decay~\cite{mnemon2026docs};
+    \item \textbf{Salience / Severity Priority}: $\pi = (-\text{score}, \text{ts}, \text{seq})$ (e.g., CVSS severity or LLM write-time importance rating).
+\end{itemize}
+
+\paragraph{Active-View Projection Operator $\Vk$.}
+Given any finite stream $H$ and capacity $k \ge 1$, the operator $\Vk(H)$ scans $\sortp(H)$ in ascending $\prec$-order (highest priority first), retains the first record encountered for each distinct key $t(r)$, and halts once $k$ distinct keys have been collected (or the stream ends). The following exact membership characterization drives all subsequent proofs.
+
+\begin{lemma}[Algebraic Characterization of $\Vk$]
+\label{lem:vk-char}
+For any finite stream $H$ with distinct priority keys under $\prec$, any $k \ge 1$, and any record $r^* \in H$,
+\begin{align}
+\label{eq:vk-char}
+r^* \in \Vk(H) \;\Longleftrightarrow\;&
+\Big(\forall r' \in H,\; r' \prec r^* \Rightarrow t(r') \neq t(r^*)\Big) \nonumber\\
+&\land\; \Big|\{t(r') : r' \in H,\; r' \prec r^*\}\Big| \le k - 1.
+\end{align}
+Moreover, $\Vk(H)$ lists its selected elements in ascending $\prec$-order.
+\end{lemma}
+
+\begin{proof}
+$(\Rightarrow)$ Suppose $r^*$ is selected as the $m$-th element of $\Vk(H)$ ($1 \le m \le k$). By definition of $\Vk$, no strictly higher-priority record $r' \prec r^*$ can share key $t(r^*)$, otherwise $r^*$ would be suppressed as a duplicate. Furthermore, every key appearing in $\{t(r') : r' \in H, r' \prec r^*\}$ must have a unique earliest occurrence strictly preceding $r^*$, which was necessarily selected prior to $r^*$. Since exactly $m-1$ records are selected before $r^*$, we have $|\{t(r') : r' \in H, r' \prec r^*\}| = m - 1 \le k - 1$.
+
+$(\Leftarrow)$ Conversely, let $J = \{t(r') : r' \in H, r' \prec r^*\}$ satisfy $t(r^*) \notin J$ and $|J| \le k-1$. Every key $j \in J$ has a unique $\prec$-minimum record in $H$ strictly preceding $r^*$, so scanning $\sortp(H)$ up to (but excluding) $r^*$ selects exactly $|J| \le k-1$ records. Because $|J| < k$, the scan has not halted when reaching $r^*$; because $t(r^*) \notin J$, $r^*$ is the first occurrence of its key and is therefore selected as the $(|J|+1)$-th element of $\Vk(H)$. \qed
+\end{proof}
+
+\paragraph{Revocation Semantics and Trusted Computing Base (TCB).}
+We strictly distinguish \emph{source revocation} from \emph{global fact erasure}~\cite{alfarisi2027uproot}, and position our write-time negative-missingness privacy model orthogonally to positive-residue erasure~\cite{ameur2026linera,saleh2026afterdeletebench,yao2026forgetting}, claim-level source-support tracking for revocation correctness~\cite{otsuka2026losingtrack}, vector-graph topology drift~\cite{mukkuzhi2026ghostechoes}, query-time authorization filtering~\cite{namboothiri2026afr}, ML system side channels and unlearning~\cite{debenedetti2024sidechannels,bourtoule2021machineunlearning,cao2015making}, classical strong history independence and Cohen et al.'s \emph{deletion-as-control} (contrasted with \emph{deletion-as-confidentiality} and formalized via adaptive history independence)~\cite{naor2001antipersistence,hartline2005characterizing,cohen2023control}, database top-$k$ maintenance and deletion-robust summarization~\cite{yi2003topk,mirzasoleiman2017deletionrobust}, and existing agent memory architectures and benchmarks~\cite{packer2023memgpt,maharana2024locomo,azure2026agentmemory,agentloop2026docs}. Under source revocation of $D \subseteq \Src$, all records attributable to $D$ must be removed, while facts independently corroborated by authorized sources $s \notin D$ must remain available; protecting the \emph{association} between $D$ and a public key $t$ is the security objective. Our TCB comprises source tagging, access control, the isolated backup buffer $\Cb(H)$ (inaccessible on normal user query paths), and the revocation executor. Pre-revocation transcripts, storage-level forensics on unencrypted disks, timing channels, and auto-increment IDs exposing insertion order are explicitly outside our observation model.
+
+% =============================================================================
+\section{Security Definitions and Equivalence}
+\label{sec:defs}
+% =============================================================================
+
+Let a stateful memory mechanism $\mathcal{M} = (\mathsf{Ingest}, \mathsf{Expire}, \mathsf{Revoke}, \mathsf{View})$ process a stream $H$, discard raw logs via $\mathsf{Expire}$ while keeping only bounded persistent state $\sigma$, execute revocations $D \subseteq \Src$, and serve an ordered active view $\View_{\mathcal{M}}(H, D)$ to a post-revocation observer.
+
+\begin{definition}[Exact $(k,b)$-Counterfactual Consistency via Canonical Projection]
+\label{def:cf-consistency}
+Let $\Pi$ be a deterministic canonical projection mapping any sequence of records to the observer-visible view (uniquely determining keys, canonical untainted payloads, \emph{all} visible metadata fields, and $\prec$-order solely from the sequence). A backup-selection algorithm $\Cb$ and its induced mechanism $\mathcal{M}$ satisfy \emph{exact $(k,b)$-counterfactual consistency} if for every finite history $H$ and every source-revocation set $D \subseteq \Src$ with $|D| \le b$,
+\begin{equation}
+\label{eq:cf-consistency}
+\View_{\mathcal{M}}(H, D) \;=\; \Pi\big(\Vk(\Cb(H) \setminus D)\big) \;=\; \Pi\big(\Vk(H \setminus D)\big),
+\end{equation}
+where equality holds element-wise across all visible fields (keys, canonical payloads, visible metadata, and $\prec$-order).
+\end{definition}
+
+\begin{definition}[View-Level $(k,b)$-Bounded-Revocation History Independence (BR-HI)]
+\label{def:br-hi}
+A memory mechanism $\mathcal{M}$ satisfies \emph{view-level $(k,b)$-bounded-revocation history independence} (equivalently, \emph{bounded-revocation non-interference}~\cite{goguen1982noninterference,naor2001antipersistence}) if for all pairs of histories $(H_0, H_1)$, all revocation sets $D \subseteq \Src$ with $|D| \le b$ such that $\sortp(H_0 \setminus D) = \sortp(H_1 \setminus D)$, and every (even computationally unbounded) post-revocation observer $\mathcal{A}$ knowing the public catalog and mechanism rules,
+\begin{align}
+\label{eq:br-hi}
+\Adv^{\mathrm{BR\text{-}HI}}_{\mathcal{A}, \mathcal{M}}(H_0, H_1, D)
+\;\triangleq\;&
+\Big|\Pr\big[\mathcal{A}(\View_{\mathcal{M}}(H_0, D)) = 1\big] \nonumber\\
+&- \Pr\big[\mathcal{A}(\View_{\mathcal{M}}(H_1, D)) = 1\big]\Big| \;=\; 0.
+\end{align}
+\end{definition}
+
+\begin{definition}[Decoupled Evaluation Metrics and Threat-Model Ladder T1--T4]
+\label{def:metrics}
+To prevent conflating availability bugs with privacy leaks, we evaluate any mechanism $\mathcal{M}$ along four decoupled axes across a four-tier observer ladder (\textbf{T1}: structured view + full public catalog; \textbf{T2}: black-box RAG/LLM QA + full catalog; \textbf{T3}: black-box QA + partial catalog; \textbf{T4}: noisy ingestion/paraphrasing):
+\begin{enumerate}
+    \item \emph{Recovery Exactness Rate ($\RER$)}: $\Pr[\View_{\mathcal{M}}(H, D) = \Vk(H \setminus D)]$, decomposed into missing items, extra items, content errors, and ordering errors;
+    \item \emph{Distinguishing Advantage ($\Adv$)}: empirical estimate of \eqref{eq:br-hi} on balanced paired histories $(H_0, H_1)$ (where binary accuracy $\mathrm{Acc} = \frac{1 + \Adv}{2}$);
+    \item \emph{Positive Residue Rate ($\PRR$)}: fraction of runs in which any payload attributable to $D$ survives in $\View_{\mathcal{M}}(H, D)$;
+    \item \emph{Multi-Target Identification ($L, m$)}: precision, recall, and $F_1$ of identifying $m$ privately targeted keys out of a public catalog of size $L$.
+\end{enumerate}
+\end{definition}
+
+\begin{proposition}[Equivalence of Exact $(k,b)$-Consistency and Information-Theoretic BR-HI]
+\label{prop:equiv}
+\begin{enumerate}
+    \item \emph{(Sufficiency, View-Only T2/T3 Inheritance, and Fixed-Mask T4 Inheritance)} If $\mathcal{M}$ achieves exact $(k,b)$-counterfactual consistency under canonical projection $\Pi$ (Definition~\ref{def:cf-consistency}), then $\mathcal{M}$ achieves $\Adv^{\mathrm{BR\text{-}HI}}_{\mathcal{A},\mathcal{M}} = 0$ against every computationally unbounded T1 observer $\mathcal{A}$ inspecting keys, payloads, visible metadata, and ordering. Moreover, for any downstream randomized retrieval/QA channel $\mathcal{Q}$ satisfying the \emph{View-Only Retrieval Condition}---namely, $\mathcal{Q}$ depends exclusively on $\View_{\mathcal{M}}(H, D) = \Pi(\Vk(H \setminus D))$ and independent randomness (with no dependence on residual HNSW graph state, insertion-order tie-breaking, auxiliary recovery flags, or cross-revocation caches)---$\mathcal{M}$ achieves $\Adv^{\mathrm{BR\text{-}HI}} = 0$ under T2 and T3 via the data-processing inequality. Under T4 (independent pre-write public drop mask $\mu$ applied prior to view construction), $\Adv^{\mathrm{BR\text{-}HI}} = 0$ holds by applying view equality under each fixed mask $\mu$, averaging over independent $\mu$, and then applying data-processing solely to downstream retrieval/QA.
+    \item \emph{(Necessity for Public-Faithful Deterministic Mechanisms)} Suppose a deterministic mechanism $\mathcal{M}$ is \emph{public-faithful} ($\View_{\mathcal{M}}(H, \emptyset) = \Pi(\Vk(H))$ for all $H$) and \emph{absent-source revocation-invariant} ($\View_{\mathcal{M}}(H \setminus D, D) = \View_{\mathcal{M}}(H \setminus D, \emptyset)$). If $\mathcal{M}$ satisfies BR-HI (Definition~\ref{def:br-hi}), then $\mathcal{M}$ necessarily satisfies exact $(k,b)$-counterfactual consistency.
+\end{enumerate}
+\end{proposition}
+
+\begin{proof}
+(1) Let $(H_0, H_1, D)$ satisfy $|D| \le b$ and $\sortp(H_0 \setminus D) = \sortp(H_1 \setminus D)$. By Definition~\ref{def:cf-consistency},
+\[
+\View_{\mathcal{M}}(H_0, D) = \Pi(\Vk(H_0 \setminus D)) = \Pi(\Vk(H_1 \setminus D)) = \View_{\mathcal{M}}(H_1, D),
+\]
+because $\Vk$ depends only on $\sortp(\cdot)$ and $\Pi$ determines all visible metadata solely from $\Vk(\cdot)$. Thus $\TV = 0$ and $\Adv^{\mathrm{BR\text{-}HI}}_{\mathcal{A}, \mathcal{M}} = 0$ for every unbounded T1 observer $\mathcal{A}$. For any randomized downstream retrieval/QA channel $\mathcal{Q}$ satisfying the View-Only Retrieval Condition (T2/T3), the data-processing inequality yields
+\[
+\TV\big(\mathcal{Q}(\View_{\mathcal{M}}(H_0, D)),\; \mathcal{Q}(\View_{\mathcal{M}}(H_1, D))\big) \le \TV\big(\View_{\mathcal{M}}(H_0, D),\; \View_{\mathcal{M}}(H_1, D)\big) = 0.
+\]
+For T4 pre-write public drops governed by a random drop mask $\mu$ independent of the private secret choice, let $H_0^{(\mu)}, H_1^{(\mu)}$ denote the realizations under fixed $\mu$. For every fixed $\mu$, $\sortp(H_0^{(\mu)} \setminus D) = \sortp(H_1^{(\mu)} \setminus D)$, hence $\View_{\mathcal{M}}(H_0^{(\mu)}, D) = \View_{\mathcal{M}}(H_1^{(\mu)}, D)$ pointwise. Averaging over $\mu$ yields identical view distributions, after which data-processing applies to $\mathcal{Q}$, giving $\Adv^{\mathrm{BR\text{-}HI}} = 0$ under T4.
+
+(2) Fix any history $H$ and any $D \subseteq \Src$ with $|D| \le b$. Set $H_0 = H$ and $H_1 = H \setminus D$. Clearly $\sortp(H_0 \setminus D) = \sortp(H \setminus D) = \sortp(H_1 \setminus D)$. For deterministic $\mathcal{M}$, $\Adv^{\mathrm{BR\text{-}HI}} = 0$ implies $\View_{\mathcal{M}}(H_0, D) = \View_{\mathcal{M}}(H_1, D)$. By absent-source revocation invariance and public faithfulness,
+\[
+\View_{\mathcal{M}}(H, D) = \View_{\mathcal{M}}(H \setminus D, D) = \View_{\mathcal{M}}(H \setminus D, \emptyset) = \Pi(\Vk(H \setminus D)). \qed
+\]
+\end{proof}
+
+% =============================================================================
+\section{Baseline Impossibilities, Leakage Amplification, and Tight Lower Bounds}
+\label{sec:lowerbounds}
+% =============================================================================
+
+Before presenting our finite-field construction, we establish the exact failure modes and tight information-theoretic space bounds of natural baselines, including the counterintuitive \emph{Leakage Amplification} effect observed in our Phase 0 real-system audit.
+
+\begin{theorem}[Baseline Limitations, Multi-Provenance Leakage Amplification, and Tight Lower Bound]
+\label{thm:baselines}
+Let $k \ge 2$ and $b \ge 1$. Consider mechanisms operating after raw input logs $H$ expire:
+\begin{enumerate}
+    \item[\textbf{(a)}] \textbf{Failure of Active-View Multi-Provenance ($B_1$).} Any mechanism $B_1$ that records all independent sources solely for the $k$ keys present in the pre-revocation active view $\Vk(H)$ violates counterfactual consistency and incurs $\Adv^{\mathrm{BR\text{-}HI}} = 1$ on $M=2$ sources and $T=k+1$ keys.
+    \item[\textbf{(b)}] \textbf{Multi-Provenance Leakage Amplification.} For every $k \ge 2$, $b \ge 1$, and $T \ge k+2$, there exists a pair of histories $(H_0, H_1)$ with identical public inputs $H_{\mathrm{pub}}$ and revoked private source $D = \{s_0\}$ such that:
+    \begin{itemize}
+        \item No-defense deletion $B_0$ (which deletes $s_0$'s records without multi-provenance) incurs \emph{zero} privacy distinguishing advantage: $\Adv^{\mathrm{BR\text{-}HI}}(B_0) = 0$ (suffering only an identical availability drop);
+        \item Patching $B_0$ into Active-View Multi-Provenance $B_1$ \emph{strictly amplifies} privacy leakage from $0$ to $1$: $\Adv^{\mathrm{BR\text{-}HI}}(B_1) = 1$.
+    \end{itemize}
+    \item[\textbf{(c)}] \textbf{Asymptotic Blowup of Naive Exact Baselines.} Per-key $(b+1)$-source retention ($B_2$) requires $\Omega(T(b+1))$ stored records; per-source top-$k$ isolation ($B_3$) requires $\Omega(Mk)$ stored records.
+    \item[\textbf{(d)}] \textbf{Universal Information-Theoretic Tight Lower Bound $\Omega(k(b+1))$.} For every subset-retaining mechanism (which keeps a subset $C(H) \subseteq H$ when payloads are mutually independent and non-reconstructible after log expiration) satisfying exact $(k,b)$-counterfactual consistency, there exists a history $H^*$ with $M = b+1$ sources and $T = k$ keys such that $|C(H^*)| \ge k(b+1)$ records. (By an identical counting argument, any arbitrary bit-encoding mechanism on $\ell$-bit mutually independent payloads requires $\ge k(b+1)\ell$ bits of state.)
+    \item[\textbf{(e)}] \textbf{State-Collision Privacy Impossibility \& Whole-Record \texttt{UPDATE} Fusion Deadlock.} Building on the correctness-side state-collision and indivisible-carrier limits of Otsuka et al.~\cite[Appendix~B, Props.~B.1--B.2]{otsuka2026losingtrack}:
+    \begin{enumerate}
+        \item[(i)] \emph{(State-Collision $\Rightarrow$ Privacy Loss)} Suppose after fusion and log expiry, two histories $H_0, H_1$ produce the \emph{identical} retained state $\sigma(H_0) = \sigma(H_1)$, yet require distinct counterfactual public views $\Pi(\Vk(H_0 \setminus D)) \neq \Pi(\Vk(H_1 \setminus D))$ for a revocation set $D$ ($|D| \le b$). Then no recovery function $\mathsf{Revoke}(\sigma, D)$ can recover both. Consequently, for any deterministic mechanism satisfying \emph{both} fidelity axioms of Proposition~\ref{prop:equiv}(2) (public-faithfulness \emph{and} absent-source revocation invariance), at least one $H \in \{H_0, H_1\}$ fails exact recovery; pairing $H$ with $H \setminus D$ (whose view equals $\Pi(\Vk(H \setminus D))$ by both axioms) immediately yields $\Adv^{\mathrm{BR\text{-}HI}} = 1$.
+        \item[(ii)] \emph{(Whole-Record Keep-or-Delete Deadlock)} Specifically, under a whole-record policy storing only an indivisible fused record $(v_{P \oplus U}, \{s_P, s_U\})$ exposing secret bits of $v_P$ while discarding $v_U$, revoking $s_P$ faces a strict dilemma: keeping $v_{P \oplus U}$ violates $\PRR = 0$, whereas deleting it while preserving key $t$ in $H \setminus \{s_P\}$ (absent-source invariance + public-faithfulness) yields $\Adv^{\mathrm{BR\text{-}HI}} = 1$. Resolving this deadlock under $|D| \le b$ requires retaining at least $b+1$ distinct-source untainted payloads per canonical key ($O(T(b+1))$ space).
+    \end{enumerate}
+\end{enumerate}
+\end{theorem}
+
+\begin{proof}
+\textbf{(a)} Let public source $s_1$ write $k+1$ distinct keys in priority order: $r_j^{\mathrm{pub}} = (s_1, t_j, \pi_j, v_j)$ for $j = 1, \dots, k+1$ with $\pi_1 \prec \dots \prec \pi_{k+1}$. The counterfactual public view is $\Vk(H_{\mathrm{pub}}) = (r_1^{\mathrm{pub}}, \dots, r_k^{\mathrm{pub}})$. Let private source $s_0$ write a single record at priority $\pi_0 \prec \pi_1$:
+\begin{itemize}
+    \item In $H_0$, $s_0$ writes key $t_{k+1}$. Then $\Vk(H_0)$ contains keys $\{t_{k+1}, t_1, \dots, t_{k-1}\}$, displacing $t_k$. Mechanism $B_1$ retains public records only for $\{t_{k+1}, t_1, \dots, t_{k-1}\}$. After revoking $D = \{s_0\}$, $B_1$ outputs $(r_1^{\mathrm{pub}}, \dots, r_{k-1}^{\mathrm{pub}}, r_{k+1}^{\mathrm{pub}}) \neq \Vk(H_{\mathrm{pub}})$.
+    \item In $H_1$, $s_0$ writes key $t_k$. Then $\Vk(H_1)$ contains keys $\{t_k, t_1, \dots, t_{k-1}\}$. After revoking $D = \{s_0\}$, $B_1$ outputs $(r_1^{\mathrm{pub}}, \dots, r_{k-1}^{\mathrm{pub}}, r_k^{\mathrm{pub}}) = \Vk(H_{\mathrm{pub}})$.
+\end{itemize}
+Since $H_0 \setminus \{s_0\} = H_1 \setminus \{s_0\} = H_{\mathrm{pub}}$ yet $\View_{B_1}(H_0, \{s_0\}) \neq \View_{B_1}(H_1, \{s_0\})$, an observer checking whether $t_k$ or $t_{k+1}$ occupies slot $k$ distinguishes $H_0$ from $H_1$ with probability $1$, yielding $\Adv^{\mathrm{BR\text{-}HI}}(B_1) = 1$.
+
+\textbf{(b)} Extend the public stream in (a) to $T \ge k+2$ distinct keys $r_1^{\mathrm{pub}}, \dots, r_{k+2}^{\mathrm{pub}}$ in ascending $\prec$-order. Define:
+\[
+H_0 = \{(s_0, t_{k+1}, \pi_0, v_0)\} \cup H_{\mathrm{pub}}, \qquad
+H_1 = \{(s_0, t_{k+2}, \pi_0, v_0)\} \cup H_{\mathrm{pub}},
+\]
+with $\pi_0 \prec \pi_1$. Both histories satisfy $H_0 \setminus \{s_0\} = H_1 \setminus \{s_0\} = H_{\mathrm{pub}}$.
+\begin{itemize}
+    \item Under \emph{no-defense deletion $B_0$}, the pre-revocation active views are $((s_0, t_{k+1}),\allowbreak r_1^{\mathrm{pub}}, \dots, r_{k-1}^{\mathrm{pub}})$ and $((s_0, t_{k+2}),\allowbreak r_1^{\mathrm{pub}}, \dots, r_{k-1}^{\mathrm{pub}})$. Deleting all records owned by $s_0$ yields the \emph{exact same} post-revocation view $(r_1^{\mathrm{pub}}, \dots, r_{k-1}^{\mathrm{pub}})$ in both $H_0$ and $H_1$. Thus $\Adv^{\mathrm{BR\text{-}HI}}(B_0) = 0$ (both histories suffer the same availability loss of $r_k^{\mathrm{pub}}$).
+    \item Under \emph{Active-View Multi-Provenance $B_1$}, because $t_{k+1}$ (resp.\ $t_{k+2}$) entered the pre-revocation active view, $B_1$ selectively retains the low-priority public record $r_{k+1}^{\mathrm{pub}}$ in $H_0$ (resp.\ $r_{k+2}^{\mathrm{pub}}$ in $H_1$) while discarding $r_k^{\mathrm{pub}}$ in both. After revoking $s_0$, $B_1$ exposes $(r_1^{\mathrm{pub}}, \dots, r_{k-1}^{\mathrm{pub}}, r_{k+1}^{\mathrm{pub}})$ in $H_0$ versus $(r_1^{\mathrm{pub}}, \dots, r_{k-1}^{\mathrm{pub}}, r_{k+2}^{\mathrm{pub}})$ in $H_1$. An observer reading slot $k$ immediately recovers $s_0$'s secret choice with probability $1$, so $\Adv^{\mathrm{BR\text{-}HI}}(B_1) = 1$.
+\end{itemize}
+(The identical argument holds under LIFO/Recency priority by assigning $s_0$ the most recent timestamp or highest importance, matching our Phase 0 Mnemon and Letta empirical findings.)
+
+\textbf{(c)} Construct $H$ where $M \ge b+1$ sources each supply all $T \ge k$ keys. Baseline $B_2$ keeps $b+1$ records for each of the $T$ keys, totaling $T(b+1) = \Omega(T(b+1))$ records. Baseline $B_3$ keeps $k$ keys for each of the $M$ sources, totaling $Mk = \Omega(Mk)$ records.
+
+\textbf{(d)} Let $H^*$ consist of $k(b+1)$ records $\{(s_i, t_j, \pi_{i,j}, v_{i,j}) : 0 \le i \le b,\; 0 \le j < k\}$ with mutually distinct payloads $v_{i,j}$ and priority order $\pi_{i,j} \prec \pi_{i',j'}$ iff $(i, j) <_{\mathrm{lex}} (i', j')$. Pick any target record $r^* = (s_{i^*}, t_{j^*}, \pi_{i^*, j^*}, v_{i^*, j^*}) \in H^*$ and define the revocation set $D_{i^*} = \{s_0, s_1, \dots, s_{i^*-1}\}$. Clearly $|D_{i^*}| = i^* \le b$. In $H^* \setminus D_{i^*}$, the highest-priority remaining records are precisely the $k$ records from source $s_{i^*}$ covering keys $t_0, \dots, t_{k-1}$, so
+\[
+\Vk(H^* \setminus D_{i^*}) = \big((s_{i^*}, t_0, \pi_{i^*,0}, v_{i^*,0}), \dots, (s_{i^*}, t_{k-1}, \pi_{i^*,k-1}, v_{i^*,k-1})\big),
+\]
+which contains $r^*$. If any subset-retaining mechanism omits $r^*$ from $C(H^*)$, then $r^* \notin C(H^*) \setminus D_{i^*}$, so $\Vk(C(H^*) \setminus D_{i^*}) \neq \Vk(H^* \setminus D_{i^*})$ because $v_{i^*, j^*}$ is distinct from all other payloads. Since $r^*$ was arbitrary, every record of $H^*$ must be retained: $|C(H^*)| \ge k(b+1)$.
+
+\textbf{(e)} (i)~Since $\sigma(H_0) = \sigma(H_1)$, any deterministic recovery function $\mathsf{Revoke}(\sigma, D)$ outputs the identical view $V^* = \mathsf{Revoke}(\sigma(H_0), D) = \mathsf{Revoke}(\sigma(H_1), D)$ on both histories. Because $\Pi(\Vk(H_0 \setminus D)) \neq \Pi(\Vk(H_1 \setminus D))$, at least one history $H \in \{H_0, H_1\}$ satisfies $\View_{\mathcal{M}}(H, D) = V^* \neq \Pi(\Vk(H \setminus D))$. Now pair $H$ with $H' = H \setminus D$: clearly $\sortp(H \setminus D) = \sortp(H' \setminus D)$, yet by absent-source revocation invariance and public-faithfulness,
+\[
+\View_{\mathcal{M}}(H', D) = \View_{\mathcal{M}}(H \setminus D, D) = \View_{\mathcal{M}}(H \setminus D, \emptyset) = \Pi(\Vk(H \setminus D)) \neq V^* = \View_{\mathcal{M}}(H, D).
+\]
+Thus an observer checking equality with $\Pi(\Vk(H \setminus D))$ distinguishes $H$ from $H'$ with advantage $1$. (Without absent-source revocation invariance, a degenerate mechanism outputting $\emptyset$ on every $D \neq \emptyset$ trivially achieves $\PRR = \Adv = 0$ by destroying all public utility; requiring both fidelity axioms rules out this degenerate solution.)
+
+(ii)~Under a whole-record keep-or-delete policy on fused $(v_{P \oplus U}, \{s_P, s_U\})$---assuming this fused record is the \emph{sole available carrier} of public key $t$ (no untainted side copy or decomposition exists): keeping $v_{P \oplus U}$ leaves secret information from $v_P$ exposed ($\PRR > 0$); deleting $v_{P \oplus U}$ omits key $t$ on $H = \{(s_P, t), (s_U, t)\}$ whereas $H' = H \setminus \{s_P\} = \{(s_U, t)\}$ retains key $t$ by both fidelity axioms, yielding $\Adv^{\mathrm{BR\text{-}HI}} = 1$. Finally, when $b+1$ distinct sources supply independent untainted payloads for key $t$, revoking the first $b$ sources requires the $(b+1)$-th untainted payload to remain stored, proving $\ge b+1$ untainted payloads per key are necessary and sufficient when $k = \infty$. \qed
+\end{proof}
+
+% =============================================================================
+\section{Finite-Field \texorpdfstring{$\Fp$}{Fp} Linear-Basis Buffer and Zero-Dictionary Streaming}
+\label{sec:fp-basis}
+% =============================================================================
+
+We now present and prove our tight $k(b+1)$ streaming backup construction over a prime finite field $\Fp$, grounded in Alon's Two Families Theorem and linear matroid representative sets~\cite{alon1985extremal,moshkovitz2015exact,fomin2016representative,kratsch2020representative} (in particular, Kratsch and Wahlstr{\"o}m's product-of-uniform-matroids bound $k(b+1)$~\cite[Lemma~4]{kratsch2020representative}, adapted here to strict priority-ordered deduplication $\Vk$ and revocation semantics), and rigorously address zero-dictionary streaming and numerical stability.
+
+\paragraph{Bivariate Vandermonde Embedding over $\Fp$.}
+Fix a prime $p$ and dimension $D = k(b+1)$. Given mappings $\eta_{\Src}: \Src \to \Fp$ and $\eta_{\Key}: \Key \to \Fp$, define for each $(s, t) \in \Src \times \Key$ the feature vector
+\begin{equation}
+\label{eq:phi}
+\phi(s, t) \;=\; \Big(\eta_{\Src}(s)^i \cdot \eta_{\Key}(t)^j \bmod p\Big)_{0 \le i \le b,\; 0 \le j < k} \;\in\; \Fp^{k(b+1)},
+\end{equation}
+with $0^0 \triangleq 1 \pmod p$. Algorithm~\ref{alg:fp-single} scans a priority-sorted stream $H$ in a single pass, maintaining an incremental row-echelon basis $\mathcal{B}$ over $\Fp^{D}$ and retaining a record $r$ iff $\phi(s(r), t(r))$ is $\Fp$-linearly independent of previously retained vectors.
+
+\begin{algorithm}[t]
+\caption{Single-Pass $\Fp$ Linear-Basis Representative Filter $\Cb(H)$}
+\label{alg:fp-single}
+\begin{algorithmic}[1]
+\Require Priority-sorted stream $H$, capacity $k$, budget $b$, prime $p$, maps $\eta_{\Src}, \eta_{\Key} \to \Fp$
+\Ensure Isolated backup $\Cb(H) \subseteq H$ with $|\Cb(H)| \le k(b+1)$
+\State $D \gets k(b+1)$;\quad $\mathcal{B} \gets \emptyset$ (incremental row-echelon basis over $\Fp^D$);\quad $C \gets [\;]$
+\For{each record $r = (s, t, \pi, v)$ in $\sortp(H)$}
+    \If{$|\mathcal{B}| = D$} \textbf{break} \EndIf
+    \State $u \gets \phi(s, t) \in \Fp^D$ using Eq.~\eqref{eq:phi}
+    \For{each pivot row $(c, w_c) \in \mathcal{B}$ in ascending pivot column $c$}
+        \If{$u[c] \neq 0$} $u \gets (u - u[c] \cdot w_c) \bmod p$ \EndIf
+    \EndFor
+    \If{$\exists c^* = \min\{c : u[c] \neq 0\}$}
+        \State $w_{c^*} \gets (u[c^*]^{-1} \cdot u) \bmod p$ \Comment{Modular inverse in $\Fp$}
+        \State Insert $(c^*, w_{c^*})$ into $\mathcal{B}$;\quad Append $r$ to $C$
+    \EndIf
+\EndFor
+\State \Return $C$
+\end{algorithmic}
+\end{algorithm}
+
+\begin{lemma}[Bivariate Zero-Polynomial Separation over $\Fp$]
+\label{lem:poly-sep}
+Let $p$ be prime, $A \subseteq \Fp$ with $|A| \le b$, $B \subseteq \Fp$ with $|B| \le k-1$, and $(\alpha^*, \beta^*) \in \Fp^2$ such that $\alpha^* \notin A$ and $\beta^* \notin B$. Then there exists a coefficient vector $\mathbf{c} \in \Fp^{k(b+1)}$ such that the linear functional $L_{\mathbf{c}}(\alpha, \beta) = \sum_{i=0}^{b}\sum_{j=0}^{k-1} c_{i,j} \alpha^i \beta^j \pmod p$ satisfies:
+\begin{enumerate}
+    \item $L_{\mathbf{c}}(\alpha', \beta') \equiv 0 \pmod p$ for every $(\alpha', \beta') \in \Fp^2$ with $\alpha' \in A$ or $\beta' \in B$;
+    \item $L_{\mathbf{c}}(\alpha^*, \beta^*) \not\equiv 0 \pmod p$.
+\end{enumerate}
+\end{lemma}
+
+\begin{proof}
+Define the bivariate polynomial over $\Fp[x, y]$:
+\[
+P(x, y) \;=\; \prod_{a \in A} (x - a) \cdot \prod_{j \in B} (y - j) \;\in\; \Fp[x, y].
+\]
+(Empty products equal $1$.) Since $\deg_x(P) = |A| \le b$ and $\deg_y(P) = |B| \le k-1$, expanding $P(x, y)$ yields $P(x, y) = \sum_{i=0}^{b}\sum_{j=0}^{k-1} c_{i,j} x^i y^j$ for unique coefficients $\mathbf{c} = (c_{i,j}) \in \Fp^{k(b+1)}$, so $L_{\mathbf{c}}(\alpha, \beta) \equiv P(\alpha, \beta) \pmod p$.
+For any $(\alpha', \beta')$ with $\alpha' \in A$ or $\beta' \in B$, at least one linear factor $(x - a)$ or $(y - j)$ vanishes at $(\alpha', \beta')$, hence $P(\alpha', \beta') \equiv 0 \pmod p$.
+At $(\alpha^*, \beta^*)$, since $\alpha^* \notin A$ and $\beta^* \notin B$, every factor $(\alpha^* - a) \not\equiv 0$ and $(\beta^* - j) \not\equiv 0 \pmod p$. Because $p$ is prime, $\Fp$ is an integral domain (has no zero divisors), so the product $P(\alpha^*, \beta^*) \not\equiv 0 \pmod p$. \qed
+\end{proof}
+
+\begin{theorem}[Exactness, Tightness, and Zero-Dictionary Space Bound of $\Fp$ Linear Basis]
+\label{thm:fp-basis}
+Let $H$ be any stream containing $M$ distinct sources and $T$ distinct keys, and let $\Cb(H)$ be the output of Algorithm~\ref{alg:fp-single}.
+\begin{enumerate}
+    \item[\textbf{(a)}] \textbf{Strict Size Bound.} $|\Cb(H)| \le k(b+1)$, independent of $N, M, T$, matching the universal lower bound of Theorem~\ref{thm:baselines}(d).
+    \item[\textbf{(b)}] \textbf{Exact Counterfactual Recovery.} Whenever $\eta_{\Src}$ is injective on the $M$ sources in $H$ and $\eta_{\Key}$ is injective on the $T$ keys in $H$, for every revocation set $D \subseteq \Src$ with $|D| \le b$,
+    \[
+    \Vk\big(\Cb(H) \setminus D\big) \;=\; \Vk\big(H \setminus D\big).
+    \]
+    \item[\textbf{(c)}] \textbf{Zero-Dictionary Streaming Space: Conditional vs.\ Probabilistic Exactness.}
+    \begin{itemize}
+        \item \emph{Direct Fixed-Bit Mode (Unconditional Exactness)}: If source and key identifiers are fixed-bit integers in $\{0, \dots, p-1\}$ (e.g., $60$-bit IDs with Mersenne prime $p = 2^{61}-1$), setting $\eta_{\Src}(s) = s$ and $\eta_{\Key}(t) = t$ requires \emph{zero} $O(M+T)$ mapping dictionary and achieves error probability $0$ ($\Adv^{\mathrm{BR\text{-}HI}} = 0$ unconditionally).
+        \item \emph{TCB-Keyed Universal/PRF Hash Mode (Probabilistic Exactness)}: For arbitrary variable-length strings, instantiating $\eta_{\Src}, \eta_{\Key}$ with independent pairwise-independent hashes (for non-adaptive streams) or secret-keyed BLAKE2b PRF hashes (with key $\kappa$ held inside the TCB, for computationally bounded adaptive sources) into $\Fp$ stores only $O(1)$ hash-key bits, $O(k(b+1))$ backup records, and $O(k^2(b+1)^2 \log p)$ basis-matrix bits (strictly independent of $N, M, T$), with injectivity failure probability bounded by
+        \begin{equation}
+        \label{eq:collision-bound}
+        \Pr[\neg\,\text{injective}] \;\le\; \frac{\binom{M}{2} + \binom{T}{2}}{p} \quad (+ \mathrm{negl}(\lambda) \text{ under PRF security}).
+        \end{equation}
+        For $p = 2^{127}-1$ and $M, T \le 10^9$, this probability is $< 10^{-20}$.
+    \end{itemize}
+    \item[\textbf{(d)}] \textbf{Time Complexity.} Single-record incremental elimination uses $O(k^2(b+1)^2)$ $\Fp$-operations (with zero-division bit-shift reduction for Mersenne primes $p = 2^{61}-1, 2^{127}-1$); post-revocation view reconstruction runs in $O(k(b+1))$ time.
+\end{enumerate}
+\end{theorem}
+
+\begin{proof}
+\textbf{(a)} Every record appended to $\Cb(H)$ strictly increases $\mathrm{rank}_{\Fp}(\mathcal{B})$ by $1$. Since all feature vectors lie in $\Fp^{k(b+1)}$, $\mathrm{rank}_{\Fp}(\mathcal{B}) \le k(b+1)$, hence $|\Cb(H)| \le k(b+1)$.
+
+\textbf{(b)} Fix any $D \subseteq \Src$ with $|D| \le b$. First we show $\Vk(H \setminus D) \subseteq \Cb(H) \setminus D$. Let $r^* = (s^*, t^*, \pi^*, v^*) \in \Vk(H \setminus D)$. By Lemma~\ref{lem:vk-char} applied to $H \setminus D$:
+\begin{itemize}
+    \item $s^* \notin D$;
+    \item $J \triangleq \{t(r') : r' \in H \setminus D,\; r' \prec r^*\}$ satisfies $|J| \le k-1$ and $t^* \notin J$.
+\end{itemize}
+Now consider \emph{any} record $r' = (s', t', \pi', v') \in H$ strictly preceding $r^*$ in $\sortp(H)$ (i.e., $r' \prec r^*$). Either $s' \in D$, or $s' \notin D$ in which case $r' \in H \setminus D$ with $r' \prec r^*$ and therefore $t' \in J$. Thus every record $r' \prec r^*$ in $H$ satisfies $s' \in D$ or $t' \in J$.
+
+Let $A = \{\eta_{\Src}(d) : d \in D\}$ and $B = \{\eta_{\Key}(j) : j \in J\}$. By injectivity of $\eta_{\Src}, \eta_{\Key}$ on $H$, we have $|A| \le b$, $|B| \le k-1$, $\eta_{\Src}(s^*) \notin A$, and $\eta_{\Key}(t^*) \notin B$. By Lemma~\ref{lem:poly-sep}, there exists $\mathbf{c} \in \Fp^{k(b+1)}$ such that
+\begin{align*}
+\mathbf{c}^\top \phi(s', t') &\equiv 0 \pmod p \qquad \forall r' \in H \text{ with } r' \prec r^*, \\
+\mathbf{c}^\top \phi(s^*, t^*) &\not\equiv 0 \pmod p.
+\end{align*}
+When Algorithm~\ref{alg:fp-single} reaches $r^*$, the current basis $\mathcal{B}$ spans a subspace of $\mathrm{span}_{\Fp}\{\phi(s', t') : r' \in H, r' \prec r^*\}$, on which $\mathbf{c}^\top$ vanishes identically. Consequently, $\phi(s^*, t^*) \notin \mathrm{span}_{\Fp}(\mathcal{B})$ (and in particular $|\mathcal{B}| < D$, so the loop has not exited early). Therefore $r^*$ is necessarily inserted into $\mathcal{B}$ and appended to $\Cb(H)$. Since $s^* \notin D$, $r^* \in \Cb(H) \setminus D$. Note that any repeated $(s, t)$ pair later in $H$ can never appear in $\Vk(H \setminus D)$ (either $s \in D$ removes both copies, or $s \notin D$ keeps the earlier copy which deduplicates the later one), and is harmlessly skipped by linear dependence.
+
+Second, we show $\Vk(\Cb(H) \setminus D) = \Vk(H \setminus D)$. Observe that $\Cb(H) \setminus D \subseteq H \setminus D$ preserves $\prec$ and contains every element of $\Vk(H \setminus D)$. Let $\Vk(H \setminus D) = (r_1, \dots, r_m)$ with $r_1 \prec \dots \prec r_m$ ($m \le k$). We prove by induction on $\ell \in \{1, \dots, m\}$ that the $\ell$-th element of $\Vk(\Cb(H) \setminus D)$ equals $r_\ell$:
+\begin{itemize}
+    \item Assume the first $\ell-1$ elements of $\Vk(\Cb(H) \setminus D)$ are $(r_1, \dots, r_{\ell-1})$ with key set $J_{\ell-1} = \{t(r_1), \dots, t(r_{\ell-1})\}$. (Vacuously true for $\ell=1$, $J_0 = \emptyset$.)
+    \item Since $r_\ell \in \Cb(H) \setminus D$ and $t(r_\ell) \notin J_{\ell-1}$, any candidate record $r' \in \Cb(H) \setminus D$ with $r' \prec r_\ell$ also satisfies $r' \in H \setminus D$ and $r' \prec r_\ell$, so by Lemma~\ref{lem:vk-char} on $H \setminus D$, its key must lie in $J_{\ell-1}$ and is already deduplicated. Hence $r_\ell$ is the earliest unselected-key record in $\Cb(H) \setminus D$, making it the $\ell$-th element of $\Vk(\Cb(H) \setminus D)$.
+\end{itemize}
+Finally, if $m < k$, then $H \setminus D$ contains only $m$ distinct keys total, so its subset $\Cb(H) \setminus D$ cannot contain an $(m+1)$-th distinct key. Thus $\Vk(\Cb(H) \setminus D) = \Vk(H \setminus D)$.
+
+\textbf{(c)} Under direct fixed-bit embedding, injectivity is deterministic. Under pairwise-independent hashing into $\Fp$, for any two distinct sources $s_1 \neq s_2$, $\Pr[\eta_{\Src}(s_1) = \eta_{\Src}(s_2)] = 1/p$, and similarly $1/p$ for any two distinct keys $t_1 \neq t_2$. A union bound over all $\binom{M}{2}$ source pairs and $\binom{T}{2}$ key pairs yields \eqref{eq:collision-bound}. No lookup table indexed by $\Src$ or $\Key$ is maintained.
+
+\textbf{(d)} Constructing $\phi(s, t)$ takes $O(D)$ multiplications; eliminating against at most $D$ pivot rows takes at most $D$ vector-scale-subtract operations of length $\le D$, i.e., $O(D^2) = O(k^2(b+1)^2)$ $\Fp$-ops, plus at most one modular inverse ($O(\log p)$ multiplications) when inserted. Rebuilding $\Vk(\Cb(H) \setminus D)$ scans at most $D = k(b+1)$ sorted records using a hash set of at most $k$ keys, taking $O(k(b+1))$ time. \qed
+\end{proof}
+
+\begin{remark}[Mandatory Finite-Field Arithmetic vs.\ Floating-Point Collapse]
+Implementing \eqref{eq:phi} in IEEE-754 \texttt{float64} fails catastrophically due to Vandermonde ill-conditioning: as verified in our Phase~0 prototype (\texttt{memory\_revocation\_check.py}), even at modest $(k=20, b=2, D=60)$, the numerical rank of the tight worst-case $60 \times 60$ Vandermonde matrix collapses from $60/60$ to $17/60$ in \texttt{float64}, whereas $\Fp$ ($p = 2^{61}-1$) achieves exact rank $60/60$ with zero rounding error and $2.4\,\mu\text{s}$ median latency in C++17.
+\end{remark}
+
+% =============================================================================
+\section{Mergeable Sketch, Arbitrary Priority Orders, and Dynamic Revocations}
+\label{sec:mergeable}
+% =============================================================================
+
+Algorithm~\ref{alg:fp-single} assumes records arrive already sorted by $\prec$ in a static single-snapshot regime. In real agent memory systems (such as Mnemon's recency-decay \texttt{auto-prune} or CVSS-prioritized triage), new records frequently arrive with \emph{higher} priority than older records, writes arrive across distributed shards, and writes interleave dynamically with revocations. We eliminate all three limitations by proving that $\Cb$ forms a \emph{mergeable summary} in the sense of Agarwal et al.~\cite{agarwal2013mergeable}.
+
+\begin{lemma}[Subset Monotonicity of $\Vk$ under Priority Merge]
+\label{lem:monotone}
+For any two finite streams $H_1, H_2$ with distinct priority keys under strict total order $\prec$, any $k \ge 1$, and any revocation set $D \subseteq \Src$,
+\begin{equation}
+\label{eq:monotone}
+\Vk\big((H_1 \mmerge H_2) \setminus D\big) \cap H_1 \;\subseteq\; \Vk(H_1 \setminus D),
+\end{equation}
+and symmetrically $\Vk\big((H_1 \mmerge H_2) \setminus D\big) \cap H_2 \subseteq \Vk(H_2 \setminus D)$.
+\end{lemma}
+
+\begin{proof}
+Let $r^* \in \Vk((H_1 \mmerge H_2) \setminus D) \cap H_1$. Clearly $r^* \in H_1 \setminus D$. By Lemma~\ref{lem:vk-char} applied to $(H_1 \mmerge H_2) \setminus D$:
+\begin{enumerate}
+    \item For every $r' \in (H_1 \mmerge H_2) \setminus D$ with $r' \prec r^*$, $t(r') \neq t(r^*)$. Since $H_1 \setminus D \subseteq (H_1 \mmerge H_2) \setminus D$, this holds in particular for every $r' \in H_1 \setminus D$ with $r' \prec r^*$.
+    \item The set of preceding distinct keys satisfies
+    \begin{align*}
+    \big|\{t(r') : r' \in H_1 \setminus D,\; r' \prec r^*\}\big|
+    &\le \big|\{t(r') : r' \in (H_1 \mmerge H_2) \setminus D,\; r' \prec r^*\}\big| \\
+    &\le k - 1.
+    \end{align*}
+\end{enumerate}
+Applying the $(\Leftarrow)$ direction of Lemma~\ref{lem:vk-char} to $H_1 \setminus D$ directly gives $r^* \in \Vk(H_1 \setminus D)$. The proof for $H_2$ is symmetric. \qed
+\end{proof}
+
+\begin{lemma}[Subsequence Exactness Transfer]
+\label{lem:transfer}
+Let $M \subseteq H$ be any subsequence preserving $\prec$, and let $D \subseteq \Src$. If $\Vk(H \setminus D) \subseteq M \setminus D$, then $\Vk(M \setminus D) = \Vk(H \setminus D)$.
+\end{lemma}
+
+\begin{proof}
+Identical to the induction in the second part of Theorem~\ref{thm:fp-basis}(b), using only that $M \setminus D \subseteq H \setminus D$ preserves $\prec$ and contains $\Vk(H \setminus D)$. \qed
+\end{proof}
+
+\begin{definition}[$(k,b)$-Representative Set]
+A subsequence $S \subseteq H$ preserving $\prec$ is a \emph{$(k,b)$-representative set} of $H$ if $\Vk(S \setminus D) = \Vk(H \setminus D)$ for every $D \subseteq \Src$ with $|D| \le b$.
+\end{definition}
+
+\begin{theorem}[Mergeable Sketch, Dynamic Interleaved Epochs, and Asynchronous Cross-Shard Merge]
+\label{thm:mergeable}
+Assume $\eta_{\Src}, \eta_{\Key}$ are injective over all active sources and keys (up to the collision bound of Eq.~\eqref{eq:collision-bound}), and let all shards share an immutable global cumulative revocation budget $b \ge 0$.
+\begin{enumerate}
+    \item[\textbf{(a)}] \textbf{Exact Mergeability over Arbitrary Merge Trees.} If $S_1$ is a $(k,b)$-representative set of $H_1$ and $S_2$ is a $(k,b)$-representative set of $H_2$, then both $S_1 \mmerge S_2$ and its compressed filter $\Cb(S_1 \mmerge S_2)$ are $(k,b)$-representative sets of $H_1 \mmerge H_2$ with $|\Cb(S_1 \mmerge S_2)| \le k(b+1)$. By induction, any hierarchical/distributed merge tree over arbitrarily partitioned streams preserves exact $(k,b)$-counterfactual consistency.
+    \item[\textbf{(b)}] \textbf{Out-of-Order Streaming with Arbitrary Static Priority $\prec$.} Maintaining a compacted buffer $C$ ($|C| \le D = k(b+1)$) and a staging buffer $B$ that triggers compaction $C \gets \Cb(C \mmerge B)$, $B \gets \emptyset$ whenever $|B| = D$ (Algorithm~\ref{alg:mergeable}) keeps total stored records $\le 2k(b+1)$, supports arbitrary arrival orders under FIFO, LIFO/Recency, or Salience priority $\prec$, and achieves \emph{amortized $O(k^2(b+1)^2)$} $\Fp$-operations per ingested record.
+    \item[\textbf{(c)}] \textbf{Dynamic Interleaved Epochs and Asynchronous Cross-Shard Revocation Merge.} Consider $r$ interleaved epochs of writes $H^{(1)}, \dots, H^{(r)}$ and revocations $D^{(1)}, \dots, D^{(r)}$ with cumulative revoked set $\bar{D}_j \triangleq \bigcup_{i=1}^{j} D^{(i)}$ satisfying $|\bar{D}_r| \le b$. Maintain remaining budget $b_0 = b$, $b_j = b - |\bar{D}_j| \ge 0$, immediately purge $D^{(j)}$ from $(C, B)$ upon each revocation, ignore arrivals from $\bar{D}_j$, and compact using dimension $k(b_j + 1)$. Then at every epoch $j \in \{1, \dots, r\}$:
+    \begin{enumerate}
+        \item[(i)] No record from $\bar{D}_j$ remains in the isolated buffer $(C_j, B_j)$ (immediate physical purge);
+        \item[(ii)] $C_j \mmerge B_j$ is a $(k, b_j)$-representative set of $\big(\bigoplus_{i=1}^{j} H^{(i)}\big) \setminus \bar{D}_j$; in particular, the active view $\Vk(C_j \mmerge B_j)$ equals the exact counterfactual view $\Vk\big((\bigoplus_{i=1}^{j} H^{(i)}) \setminus \bar{D}_j\big)$.
+    \end{enumerate}
+    Moreover, suppose two distributed shards $\mathcal{S}_1$ (with state $S_1$ representing $H_1 \setminus \bar{D}_1$ for budget $b_1 = b - |\bar{D}_1|$) and $\mathcal{S}_2$ (with state $S_2$ representing $H_2 \setminus \bar{D}_2$ for budget $b_2 = b - |\bar{D}_2|$) experience \emph{asynchronous} revocations $\bar{D}_1 \neq \bar{D}_2$. Merging via $\bar{D}_{\mathrm{eff}} = \bar{D}_1 \cup \bar{D}_2$ and $b_{\mathrm{eff}} = b - |\bar{D}_{\mathrm{eff}}|$ (Algorithm~\ref{alg:mergeable}):
+    \begin{enumerate}
+        \item[(iii)] Immediately raises \texttt{BUDGET\_EXHAUSTED} while purging $\bar{D}_{\mathrm{eff}}$ whenever $|\bar{D}_1 \cup \bar{D}_2| > b$ (i.e., $b_{\mathrm{eff}} < 0$), preventing silent over-budget merges;
+        \item[(iv)] Whenever $|\bar{D}_1 \cup \bar{D}_2| \le b$, outputs a $(k, b_{\mathrm{eff}})$-representative set of $(H_1 \mmerge H_2) \setminus \bar{D}_{\mathrm{eff}}$ of size $\le k(b_{\mathrm{eff}} + 1)$.
+    \end{enumerate}
+\end{enumerate}
+\end{theorem}
+
+\begin{proof}
+\textbf{(a)} Fix any $D \subseteq \Src$ with $|D| \le b$, and let $M = S_1 \mmerge S_2$. Clearly $M \subseteq H_1 \mmerge H_2$ preserves $\prec$. Take any $r^* \in \Vk((H_1 \mmerge H_2) \setminus D)$. Without loss of generality, suppose $r^* \in H_1$. By Lemma~\ref{lem:monotone}, $r^* \in \Vk(H_1 \setminus D)$. Since $S_1$ is a $(k,b)$-representative set of $H_1$, $\Vk(S_1 \setminus D) = \Vk(H_1 \setminus D)$, so $r^* \in S_1 \setminus D \subseteq M \setminus D$. Symmetrically, if $r^* \in H_2$ then $r^* \in S_2 \setminus D \subseteq M \setminus D$. Hence $\Vk((H_1 \mmerge H_2) \setminus D) \subseteq M \setminus D$. Applying Lemma~\ref{lem:transfer} gives
+\[
+\Vk(M \setminus D) \;=\; \Vk\big((H_1 \mmerge H_2) \setminus D\big).
+\]
+Now applying Theorem~\ref{thm:fp-basis}(b) to the sorted stream $M$ yields
+\[
+\Vk\big(\Cb(M) \setminus D\big) \;=\; \Vk(M \setminus D) \;=\; \Vk\big((H_1 \mmerge H_2) \setminus D\big),
+\]
+with $|\Cb(M)| \le k(b+1)$ by Theorem~\ref{thm:fp-basis}(a). Induction over the height of any merge tree completes (a).
+
+\textbf{(b)} At any point, $|C| \le D$ and $|B| < D$, so $|C| + |B| < 2D = 2k(b+1)$ (reaching at most $2D$ right at compaction). Each compaction processes $|C \mmerge B| \le 2D$ records: sorting takes $O(D \log D)$ comparisons and running Algorithm~\ref{alg:fp-single} takes at most $2D \cdot O(D^2) = O(D^3)$ $\Fp$-operations. Because compaction is invoked at most once every $D$ ingested records, the amortized cost per ingested record is $O(D^3 / D) = O(D^2) = O(k^2(b+1)^2)$ $\Fp$-operations plus $O(\log D)$ sorting overhead. Correctness at every query point follows directly from (a) since $B$ is trivially a $(k,b)$-representative set of itself.
+
+\textbf{(c)} Property (i) holds by construction because every revocation removes all records with $s(r) \in D^{(j)}$ from both $C$ and $B$, and future writes from $\bar{D}_j$ are dropped on arrival. We prove property (ii) by induction on epoch $j$.
+\begin{itemize}
+    \item \emph{Base / Write Step}: Before the first revocation ($j = 0$), $b_0 = b$ and $(C, B)$ is empty, trivially representing $\emptyset$. Whenever a batch $H^{(j)}$ arrives under remaining budget $b_{j-1}$ and current revoked set $\bar{D}_{j-1}$, let $S_{\mathrm{prev}} = C_{j-1} \mmerge B_{j-1}$ be a $(k, b_{j-1})$-representative set of $\bar{H}_{j-1} \triangleq (\bigoplus_{i < j} H^{(i)}) \setminus \bar{D}_{j-1}$. Filtering out already-revoked sources gives $H^{(j)} \setminus \bar{D}_{j-1}$, which trivially represents itself. By Part (a) with budget parameter $b_{j-1}$, any sequence of staging merges and compactions using $\Cbrem{b_{j-1}}$ produces a state $S_j^{\mathrm{pre}} = C_j^{\mathrm{pre}} \mmerge B_j^{\mathrm{pre}}$ that is a $(k, b_{j-1})$-representative set of $\bar{H}_{j-1} \mmerge (H^{(j)} \setminus \bar{D}_{j-1}) = (\bigoplus_{i \le j} H^{(i)}) \setminus \bar{D}_{j-1}$.
+    \item \emph{Revocation Step}: Now source set $D^{(j)}$ is revoked, setting $\bar{D}_j = \bar{D}_{j-1} \cup D^{(j)}$ and $b_j = b - |\bar{D}_j| = b_{j-1} - |D^{(j)} \setminus \bar{D}_{j-1}| \ge 0$, and purging $D^{(j)}$ to obtain $S_j = S_j^{\mathrm{pre}} \setminus D^{(j)}$. Let $D_{\mathrm{fut}} \subseteq \Src$ be \emph{any} future revocation set with $|D_{\mathrm{fut}}| \le b_j$. Set $D_{\mathrm{comb}} = (D^{(j)} \setminus \bar{D}_{j-1}) \cup D_{\mathrm{fut}}$. Then
+    \[
+    |D_{\mathrm{comb}}| \;\le\; |D^{(j)} \setminus \bar{D}_{j-1}| + |D_{\mathrm{fut}}| \;\le\; (b_{j-1} - b_j) + b_j \;=\; b_{j-1}.
+    \]
+    Since $S_j^{\mathrm{pre}}$ is a $(k, b_{j-1})$-representative set of $(\bigoplus_{i \le j} H^{(i)}) \setminus \bar{D}_{j-1}$ and neither contains records from $\bar{D}_{j-1}$,
+    \begin{align*}
+    \Vk(S_j \setminus D_{\mathrm{fut}})
+    &= \Vk\big(S_j^{\mathrm{pre}} \setminus D_{\mathrm{comb}}\big)
+     = \Vk\Big(\Big(\Big(\bigoplus_{i \le j} H^{(i)}\Big) \setminus \bar{D}_{j-1}\Big) \setminus D_{\mathrm{comb}}\Big) \\
+    &= \Vk\Big(\Big(\Big(\bigoplus_{i \le j} H^{(i)}\Big) \setminus \bar{D}_j\Big) \setminus D_{\mathrm{fut}}\Big).
+    \end{align*}
+    Thus $S_j = C_j \mmerge B_j$ is a $(k, b_j)$-representative set of $(\bigoplus_{i \le j} H^{(i)}) \setminus \bar{D}_j$. Setting $D_{\mathrm{fut}} = \emptyset$ yields exact counterfactual equality of the active view at epoch $j$.
+    \item \emph{Asynchronous Cross-Shard Merge (iii)--(iv)}: When merging $\mathcal{S}_1$ and $\mathcal{S}_2$ sharing global budget $b$, set $\bar{D}_{\mathrm{eff}} = \bar{D}_1 \cup \bar{D}_2$ and $b_{\mathrm{eff}} = b - |\bar{D}_{\mathrm{eff}}|$. If $b_{\mathrm{eff}} < 0$, Algorithm~\ref{alg:mergeable} purges $\bar{D}_{\mathrm{eff}}$ and emits \texttt{BUDGET\_EXHAUSTED}, establishing (iii). Otherwise $b_{\mathrm{eff}} \ge 0$. Take any future revocation set $D_{\mathrm{fut}} \subseteq \Src$ with $|D_{\mathrm{fut}}| \le b_{\mathrm{eff}}$, and let $D_{\mathrm{tot}} = \bar{D}_{\mathrm{eff}} \cup D_{\mathrm{fut}}$. Define the additional revocations applied to shard~1 as $D'_1 = (\bar{D}_2 \setminus \bar{D}_1) \cup (D_{\mathrm{fut}} \setminus \bar{D}_1)$. Because $\bar{D}_1$ and $\bar{D}_2 \setminus \bar{D}_1$ are disjoint with union $\bar{D}_{\mathrm{eff}}$,
+    \[
+    |D'_1| \;\le\; |\bar{D}_2 \setminus \bar{D}_1| + |D_{\mathrm{fut}}|
+    \;=\; \big(|\bar{D}_{\mathrm{eff}}| - |\bar{D}_1|\big) + |D_{\mathrm{fut}}|
+    \;\le\; |\bar{D}_{\mathrm{eff}}| - |\bar{D}_1| + \big(b - |\bar{D}_{\mathrm{eff}}|\big)
+    \;=\; b - |\bar{D}_1| \;=\; b_1.
+    \]
+    Since $S_1$ is a $(k, b_1)$-representative set of $H_1 \setminus \bar{D}_1$, we obtain
+    \[
+    \Vk\big((S_1 \setminus \bar{D}_{\mathrm{eff}}) \setminus D_{\mathrm{fut}}\big)
+    \;=\; \Vk\big(S_1 \setminus D'_1\big)
+    \;=\; \Vk\big((H_1 \setminus \bar{D}_1) \setminus D'_1\big)
+    \;=\; \Vk\big((H_1 \setminus \bar{D}_{\mathrm{eff}}) \setminus D_{\mathrm{fut}}\big).
+    \]
+    Symmetrically, $|D'_2| \le b_2$ gives $\Vk((S_2 \setminus \bar{D}_{\mathrm{eff}}) \setminus D_{\mathrm{fut}}) = \Vk((H_2 \setminus \bar{D}_{\mathrm{eff}}) \setminus D_{\mathrm{fut}})$. Thus $S_1 \setminus \bar{D}_{\mathrm{eff}}$ and $S_2 \setminus \bar{D}_{\mathrm{eff}}$ are $(k, b_{\mathrm{eff}})$-representative sets of $H_1 \setminus \bar{D}_{\mathrm{eff}}$ and $H_2 \setminus \bar{D}_{\mathrm{eff}}$, respectively. Applying Part~(a) with budget $b_{\mathrm{eff}}$ completes (iv). \qed
+\end{itemize}
+\end{proof}
+
+\begin{remark}[Stronger Visible-Source-Branched \& Zero-Memo DFS $B_5$ vs.\ Polynomial $\Fp$ Basis]
+By Lemma~\ref{lem:monotone}, the instance-minimal candidate union $U_{k,b}(H) \triangleq \bigcup_{|D| \le b} \Vk(H \setminus D)$ ($B_5$) is itself mergeable: $U_{k,b}(H_1 \mmerge H_2) = U_{k,b}(U_{k,b}(H_1) \mmerge U_{k,b}(H_2))$. Moreover, computing $U_{k,b}$ does \emph{not} require enumerating all $\Theta(M_{\mathrm{act}}^b)$ active-source subsets: branching solely on the at most $k$ distinct sources visible in the current top-$k$ view (since revoking non-visible sources leaves $\Vk$ unchanged) with canonical sorted-subset memoization visits at most $\binom{k+b}{b}$ distinct reachable subsets (each scanning up to $O(n)$ records)---strictly independent of $M$ and $T$ ($O(k^b/b!)$ for fixed $b$ growing $k$; symmetrically $O(b^k/k!)$ for fixed $k$ growing $b$). Furthermore, a \emph{zero-memo binary-decision DFS} scanning priority-ordered records once per path---at the first usable record, branching on (1)~keeping the record and fixing its source alive (consuming $1$ key slot) vs.\ (2)~revoking its undecided source (consuming $1$ revocation slot)---reduces auxiliary workspace to $O(n + k + b)$ with recursion depth $\le k + b$ and zero hash-table overhead. Even so, both branched variants remain combinatorial in $\binom{k+b}{b}$ as $k$ and $b$ grow jointly, whereas our $\Fp$ linear basis runs in \emph{polynomial} $O(k^3(b+1)^3)$ time and $O(k^2(b+1)^2)$ RAM: in unified C++17 \texttt{-O3} benchmarks, $p_{61}$ outperforms memoized Br-$B_5$ across all tested $b \ge 3$ ($17.97\times$ faster and $34.1\times$ less RAM than memoized Br-$B_5$ at $(50,4)$), while zero-memo DFS-$B_5$ extends $B_5$'s lead through $(100,3)$ and ties $p_{61}$ at $(50,4)$ before both $p_{61}$ and $p_{127}$ overtake DFS-$B_5$ at $(50,5)$ ($5.47\times$ / $1.86\times$) and $(100,5)$ ($>14.9\times$ / $>4.86\times$ vs.\ $5\,\text{s}$ timeout at $733\text{M}$ DFS nodes).
+\end{remark}
+
+\begin{algorithm}[t]
+\caption{Mergeable Dynamic $\Fp$ Sketch ($\mathsf{Ingest}$, $\mathsf{Revoke}$, $\mathsf{Merge}$, $\mathsf{View}$)}
+\label{alg:mergeable}
+\begin{algorithmic}[1]
+\State \textbf{State:} $k, b_{\mathrm{global}} \gets b, b_{\mathrm{rem}} \gets b$, prime $p$, $C \gets [\;]$, $B \gets [\;]$, $\bar{D} \gets \emptyset$, $\mathsf{degraded} \gets \mathbf{false}$
+\Procedure{Ingest}{$r = (s, t, \pi, v)$}
+    \If{$\mathsf{degraded}$ \textbf{or} $s \in \bar{D}$} \Return \texttt{REJECTED} \EndIf \Comment{Fail-closed post-exhaustion}
+    \State Append $r$ to $B$
+    \If{$|B| \ge \max(1, k(b_{\mathrm{rem}} + 1))$}
+        \State $C \gets \Cbrem{b_{\mathrm{rem}}}(\sortp(C \cup B))$;\quad $B \gets [\;]$ \Comment{Always invoked with $b_{\mathrm{rem}} \ge 0$}
+    \EndIf
+\EndProcedure
+\Procedure{Revoke}{$D_{\mathrm{new}}$}
+    \State $\bar{D} \gets \bar{D} \cup D_{\mathrm{new}}$;\quad $b_{\mathrm{rem}} \gets b_{\mathrm{global}} - |\bar{D}|$
+    \State $C \gets C \setminus \bar{D}$;\quad $B \gets B \setminus \bar{D}$ \Comment{Immediate physical purge ($\PRR = 0$)}
+    \If{$b_{\mathrm{rem}} < 0$}
+        \State $\mathsf{degraded} \gets \mathbf{true}$;\quad $C \gets \Vk(\sortp(C \cup B))$;\quad $B \gets [\;]$
+        \State \textbf{emit} \textsc{AuditAlarm}(\texttt{BUDGET\_EXHAUSTED\_RESYNC\_REQUIRED})
+    \EndIf
+\EndProcedure
+\Procedure{Merge}{$\mathcal{S}_1, \mathcal{S}_2$} \Comment{Requires shared $k, b_{\mathrm{global}}, p$}
+    \State $\bar{D}_{\mathrm{eff}} \gets \mathcal{S}_1.\bar{D} \cup \mathcal{S}_2.\bar{D}$;\quad $b_{\mathrm{eff}} \gets b_{\mathrm{global}} - |\bar{D}_{\mathrm{eff}}|$
+    \State $U \gets (\mathcal{S}_1.C \cup \mathcal{S}_1.B \cup \mathcal{S}_2.C \cup \mathcal{S}_2.B) \setminus \bar{D}_{\mathrm{eff}}$
+    \If{$\mathcal{S}_1.\mathsf{degraded}$ \textbf{or} $\mathcal{S}_2.\mathsf{degraded}$ \textbf{or} $b_{\mathrm{eff}} < 0$}
+        \State \textbf{emit} \textsc{AuditAlarm}(\texttt{BUDGET\_EXHAUSTED\_RESYNC\_REQUIRED})
+        \State \Return $\langle \Vk(\sortp(U)), [\;], b_{\mathrm{eff}}, \bar{D}_{\mathrm{eff}}, \mathsf{degraded}=\mathbf{true} \rangle$
+    \EndIf
+    \State \Return $\langle \Cbrem{b_{\mathrm{eff}}}(\sortp(U)), [\;], b_{\mathrm{eff}}, \bar{D}_{\mathrm{eff}}, \mathsf{degraded}=\mathbf{false} \rangle$
+\EndProcedure
+\Procedure{ActiveView}{}
+    \State \Return $\Vk(\sortp(C \cup B))$
+\EndProcedure
+\end{algorithmic}
+\end{algorithm}
+
+% =============================================================================
+\section{Semantic Extraction and Budget-Exhaustion Boundaries}
+\label{sec:boundaries}
+% =============================================================================
+
+Finally, we formally delineate the interface between exact symbolic recovery (Sections~\ref{sec:fp-basis}--\ref{sec:mergeable}) and LLM-based semantic extraction (as observed in Mem0 v2.2.1 during Phase 0), as well as safe failure semantics beyond budget $b$.
+
+\begin{proposition}[Stateless vs.\ History-Dependent Extraction Boundary]
+\label{prop:extraction}
+Let $E$ be a fact/key extractor transforming raw documents $x$ into candidate records $(s, t, \pi, v)$.
+\begin{enumerate}
+    \item[\textbf{(a)}] \textbf{Stateless Extraction Composition.} If $E$ is \emph{stateless}---each raw document $x$ is mapped independently to $E(x)$ without inspecting prior stored memories---then composing $E$ upstream of Layer~1 (Untainted Evidence Shadow, $O(T(b+1))$) or Layer~2 ($\Fp$ Mergeable Linear Basis, $\le 2k(b+1)$) preserves exact $(k,b)$-counterfactual consistency and $\Adv^{\mathrm{BR\text{-}HI}} = 0$ end-to-end.
+    \item[\textbf{(b)}] \textbf{Inherent Leakage of History-Dependent Extraction.} Define BR-HI over raw input streams $(X_0, X_1)$ with $X_0 \setminus \{P\} = X_1 \setminus \{P\}$. Suppose $E(x; \mathcal{M}_{\mathrm{prev}})$ conditions its output on currently stored memories $\mathcal{M}_{\mathrm{prev}}$ (as in Mem0 v2.2.1's \texttt{ADDITIVE\_EXTRACTION\_PROMPT}). If there exist a public document $x_{\mathrm{pub}}$ and private documents $x_{P_0}, x_{P_1}$ such that $E(x_{\mathrm{pub}}; \{E(x_{P_0})\})$ and $E(x_{\mathrm{pub}}; \{E(x_{P_1})\})$ differ and remain \emph{visible in the post-revocation view} (e.g., omitting a shared CVSS score when $x_{P_0}$ already mentioned it, or emitting distinct distributions $\TV(E(x_{\mathrm{pub}}; \mathcal{M}_0), E(x_{\mathrm{pub}}; \mathcal{M}_1)) > 0$ for a stochastic LLM extractor), then \emph{even with unbounded storage ($k = \infty$) and zero write-time capacity truncation}, any online mechanism that persists only $E$'s output and expires raw documents incurs $\Adv^{\mathrm{BR\text{-}HI}} = 1$ (resp.\ $\Adv^{\mathrm{BR\text{-}HI}} = \TV > 0$ for stochastic $E$) after revoking source $P$.
+\end{enumerate}
+\end{proposition}
+
+\begin{proof}
+(a) Since $E$ operates independently on each document, for any raw document stream $X$ and source-revocation set $D$, $E(X \setminus D) = E(X) \setminus D$. Hence two raw histories $X_0, X_1$ with identical surviving raw documents $X_0 \setminus D = X_1 \setminus D$ produce identical extracted record streams $H_0 \setminus D = H_1 \setminus D$. Applying Theorem~\ref{thm:fp-basis} or Theorem~\ref{thm:mergeable} together with Proposition~\ref{prop:equiv}(1) yields $\Adv^{\mathrm{BR\text{-}HI}} = 0$.
+
+(b) Construct $X_0 = (x_{P_0}, x_{\mathrm{pub}})$ and $X_1 = (x_{P_1}, x_{\mathrm{pub}})$ with $x_{P_0}, x_{P_1}$ owned by private source $P$ and $x_{\mathrm{pub}}$ owned by public source $U$. Clearly $X_0 \setminus \{P\} = X_1 \setminus \{P\} = (x_{\mathrm{pub}})$. However, the stored public record after ingesting $x_{\mathrm{pub}}$ is $v_0 = E(x_{\mathrm{pub}}; \{E(x_{P_0})\})$ in $X_0$ versus $v_1 = E(x_{\mathrm{pub}}; \{E(x_{P_1})\})$ in $X_1$, with $v_0 \neq v_1$. After revoking $P$ (which deletes $E(x_{P_0})$ or $E(x_{P_1})$) and expiring $x_{\mathrm{pub}}$, the surviving views contain $v_0$ vs.\ $v_1$, allowing a T1 observer to distinguish $X_0$ from $X_1$ with probability $1$ ($\Adv^{\mathrm{BR\text{-}HI}} = 1$). \qed
+\end{proof}
+
+\begin{remark}[Architectural Prescription]
+Proposition~\ref{prop:extraction} explains our Phase 0 Mem0 v2.2.1 E2 finding (100\% precision on 3/3 CVSS sub-fact omissions under V3 additive extraction) and yields a clear engineering rule: \emph{stateless canonical key extraction and untainted payload capture into Layer~1/Layer~2 must execute prior to, and isolated from, any history-dependent LLM consolidation.}
+\end{remark}
+
+\begin{proposition}[Budget-Exhaustion Fail-Closed Semantics]
+\label{prop:exhaustion}
+In Algorithm~\ref{alg:mergeable}, once cumulative revocations exceed the global budget ($|\bar{D}| > b$, i.e., $b_{\mathrm{rem}} < 0$, either locally via $\mathsf{Revoke}$ or across shards via $\mathsf{Merge}$), the mechanism unconditionally purges $\bar{D}$ ($\PRR = 0$), sets $\mathsf{degraded} \gets \mathbf{true}$, freezes further ingestion (never invoking negative-budget compaction $\Cbrem{b_{\mathrm{rem}}}$), and emits \texttt{BUDGET\_EXHAUSTED\_RESYNC\_REQUIRED} until authorized catalog resynchronization or snapshot rollover completes. Although $\mathsf{ActiveView}$ remains readable in the degraded state, post-exhaustion guarantees are strictly limited to physical purge ($\PRR = 0$); exact counterfactual recovery and BR-HI missingness protection hold strictly within budget ($|\bar{D}| \le b$).
+\end{proposition}
+
+\begin{proof}
+Immediate by lines~3, 10--15, and 20--23 of Algorithm~\ref{alg:mergeable}: $\bar{D}$ is purged unconditionally before entering $\mathsf{degraded} = \mathbf{true}$, after which line~3 halts ingestion so $\Cbrem{b_{\mathrm{rem}}}$ is only ever called with $b_{\mathrm{rem}} \ge 0$, while \textsc{ActiveView} serves the safely purged view ($\PRR = 0$). \qed
+\end{proof}
+
+\bibliographystyle{splncs04}
+\bibliography{../paper/refs}
+
+\end{document}
