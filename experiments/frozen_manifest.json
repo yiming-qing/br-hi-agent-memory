@@ -86,8 +86,8 @@
       "bytes_lf": 3050
     },
     "experiments/results_revision_r5/r5_closure.json": {
-      "sha256_lf": "dc017b8335ef539875615b1bfbd23742529435c773f924e1126851f01de8be7c",
-      "bytes_lf": 2674
+      "sha256_lf": "c5242ed35698fe234a94a268f808df0e27d2742a07f2d468456e6b1d9077321d",
+      "bytes_lf": 2766
     },
     "experiments/results_revision_r5/r5_full_api_triples.jsonl": {
       "sha256_lf": "df921f92ba9fca3394e82ee91939324ab395e649d36ceaba386476c03168e0f6",

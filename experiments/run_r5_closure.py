@@ -597,6 +597,8 @@ def run_part_c_references() -> dict:
         ots_thm1b += int(set(post_by_sec["out1"]) != set(post_by_sec["out2"]))
 
     # C3: PRR-Excluded Mem0 Triage T2 Recalculation from frozen Phase 2 JSONL
+    # Uses the EXACT SAME pair-clustered two-sided permutation test as `benchmarks/analyze_phase2.py`
+    # plus exact enumeration over all 2^m non-zero pair differences.
     p2_rows = [
         json.loads(l)
         for l in (ROOT / "benchmarks" / "results" / "mem0_main_phase2.jsonl").read_text(encoding="utf-8").splitlines()
@@ -607,20 +609,41 @@ def run_part_c_references() -> dict:
     prr_pids = {r["pair_id"] for r in pf if r.get("positive_residue")}
     pf_clean = [r for r in pf if r["pair_id"] not in prr_pids]
     pbf_clean = [r for r in pbf if r["pair_id"] not in prr_pids]
-    t2_pf_clean = [int(r["t2_correct"]) for r in pf_clean]
-    t2_pbf_clean = [int(r["t2_correct"]) for r in pbf_clean]
+
+    def _pair_means(rows_in: List[dict]) -> Dict[str, float]:
+        by_p: Dict[str, List[int]] = {}
+        for r in rows_in:
+            by_p.setdefault(r["pair_id"], []).append(int(r["t2_correct"]))
+        return {pid: sum(vs) / len(vs) for pid, vs in by_p.items()}
+
+    pf_pm = _pair_means(pf_clean)
+    pbf_pm = _pair_means(pbf_clean)
+    common_pids = sorted(set(pf_pm) & set(pbf_pm))
+    pair_diffs = [pf_pm[pid] - pbf_pm[pid] for pid in common_pids]
+    obs = abs(sum(pair_diffs) / len(pair_diffs))
     rng = random.Random(20270420)
-    obs = sum(t2_pf_clean) / len(t2_pf_clean) - sum(t2_pbf_clean) / len(t2_pbf_clean)
-    diffs = [a - b for a, b in zip(t2_pf_clean, t2_pbf_clean)]
     ge = sum(
         1
         for _ in range(10000)
-        if sum(d if rng.random() < 0.5 else -d for d in diffs) / len(diffs) >= obs - 1e-12
+        if abs(sum(d if rng.random() < 0.5 else -d for d in pair_diffs) / len(pair_diffs)) >= obs - 1e-12
     )
     perm_p_clean = round((ge + 1) / 10001, 4)
+
+    # Exact two-sided sign-flip p-value over all non-zero pair diffs
+    nz = [d for d in pair_diffs if abs(d) > 1e-12]
+    n_nz = len(nz)
+    obs_sum = abs(sum(nz))
+    exact_ge = 0
+    for mask in range(1 << n_nz):
+        s_val = sum(nz[i] if (mask & (1 << i)) else -nz[i] for i in range(n_nz))
+        if abs(s_val) >= obs_sum - 1e-12:
+            exact_ge += 1
+    exact_p_clean = round(exact_ge / (1 << n_nz), 4)
+
+    t2_pf_clean = [int(r["t2_correct"]) for r in pf_clean]
+    t2_pbf_clean = [int(r["t2_correct"]) for r in pbf_clean]
     k_hits = sum(t2_pf_clean)
     n_clean = len(t2_pf_clean)
-    binom_p_clean = round(sum(math.comb(n_clean, i) for i in range(k_hits, n_clean + 1)) / (2 ** n_clean), 6)
 
     out_c = {
         "cold_log_plus_active_reference": {
@@ -647,13 +670,14 @@ def run_part_c_references() -> dict:
             "clean_29_pairs_pf_t2_acc": round(k_hits / n_clean, 4),
             "clean_29_pairs_pbf_t2_acc": round(sum(t2_pbf_clean) / len(t2_pbf_clean), 4),
             "clean_paired_perm_p": perm_p_clean,
-            "clean_exact_binom_gt50_p": binom_p_clean,
-            "prr_rule": "Case-insensitive substring match for unique secret tag PRIV-XXXX in any surviving memory after revoking private_analyst.",
+            "clean_paired_exact_two_sided_p": exact_p_clean,
+            "clean_exact_two_sided_frac": f"{exact_ge}/{1 << n_nz}",
+            "prr_rule": "Checks surviving post-revocation memories for revoked source tag (private_analyst) and secret tokens (PRIV-XXXX; plus internal service name in B1 triage).",
         },
     }
     print(f"  [Cold-Log+Active] 100 active ({out_c['cold_log_plus_active_reference']['active_kb']}KB) + 4840 cold ({out_c['cold_log_plus_active_reference']['cold_log_kb']}KB) = {out_c['cold_log_plus_active_reference']['total_kb']}KB, replay={out_c['cold_log_plus_active_reference']['cold_replay_rev_ms']}ms", flush=True)
     print(f"  [Otsuka Resorted] Orig RER={out_c['otsuka_uniform_sort_check']['original_slot_rer']*100:.1f}% -> Resorted RER={out_c['otsuka_uniform_sort_check']['resorted_priority_rer']*100:.1f}% (still 66.7% over-red, 100% Thm1b!)", flush=True)
-    print(f"  [Triage Clean 29 pairs] T2={k_hits}/{n_clean} ({out_c['triage_prr_excluded_t2']['clean_29_pairs_pf_t2_acc']*100:.2f}%) vs PBF {out_c['triage_prr_excluded_t2']['clean_29_pairs_pbf_t2_acc']*100:.2f}% (perm p={perm_p_clean}, binom p={binom_p_clean})", flush=True)
+    print(f"  [Triage Clean 29 pairs] T2={k_hits}/{n_clean} ({out_c['triage_prr_excluded_t2']['clean_29_pairs_pf_t2_acc']*100:.2f}%) vs PBF {out_c['triage_prr_excluded_t2']['clean_29_pairs_pbf_t2_acc']*100:.2f}% (pair-clustered 2-sided perm p={perm_p_clean}, exact p={exact_p_clean})", flush=True)
     return out_c
 
 

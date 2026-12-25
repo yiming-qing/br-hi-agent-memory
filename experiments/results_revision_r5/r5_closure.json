@@ -70,7 +70,7 @@
       "active_kb": 37.57,
       "cold_log_kb": 1819.1,
       "total_kb": 1856.66,
-      "cold_replay_rev_ms": 0.3074,
+      "cold_replay_rev_ms": 0.2727,
       "violates_log_expiry": true
     },
     "otsuka_uniform_sort_check": {
@@ -91,9 +91,10 @@
       "clean_29_pairs_58_runs_pf_t2_hits": "44/58",
       "clean_29_pairs_pf_t2_acc": 0.7586,
       "clean_29_pairs_pbf_t2_acc": 0.5172,
-      "clean_paired_perm_p": 0.0088,
-      "clean_exact_binom_gt50_p": 5e-05,
-      "prr_rule": "Case-insensitive substring match for unique secret tag PRIV-XXXX in any surviving memory after revoking private_analyst."
+      "clean_paired_perm_p": 0.0136,
+      "clean_paired_exact_two_sided_p": 0.0145,
+      "clean_exact_two_sided_frac": "3802/262144",
+      "prr_rule": "Checks surviving post-revocation memories for revoked source tag (private_analyst) and secret tokens (PRIV-XXXX; plus internal service name in B1 triage)."
     }
   }
 }
