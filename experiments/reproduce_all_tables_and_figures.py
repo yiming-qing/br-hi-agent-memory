@@ -1,12 +1,12 @@
-"""One-Command Portable Reproducibility Verification Script (v6 Final Lock).
+"""One-Command Portable Reproducibility Verification Script (v7 Clean Lock).
 
 Runs: (1) all 40 unit & mechanized theorem tests (39 offline without optional mnemon.exe);
 (2) deterministic re-aggregation of Phase 2/3 tables and vector PDF figures from frozen logs;
-(3) strict SHA-256 verification of all 23 frozen data/log files against
+(3) strict SHA-256 verification of all 25 frozen data/log files against
 `experiments/frozen_manifest.json` (LF-normalized for cross-OS git checkouts); and
 (4) threshold/value assertions across Round 1 (W2.1-W2.4), Round 2 (R2.1-R2.2),
-Round 3 (R3.1-R3.2), and Round 5 (R5) revision logs. Does NOT re-invoke live LLM APIs
-(see README for optional live re-runs).
+Round 3 (R3.1-R3.2), Round 5 (R5), and Round 6 (R6 Clean A/B/C & B3 disjoint audit) logs.
+Does NOT re-invoke live LLM APIs (see README for optional live re-runs).
 """
 
 from __future__ import annotations
@@ -50,7 +50,7 @@ def run_step(desc: str, cmd: list[str]) -> None:
 
 
 def verify_frozen_manifest() -> None:
-    print("=== [REPRO] Strict SHA-256 Manifest Verification (23 frozen files) ===", flush=True)
+    print("=== [REPRO] Strict SHA-256 Manifest Verification (25 frozen files) ===", flush=True)
     m_path = ROOT / "experiments" / "frozen_manifest.json"
     if not m_path.exists():
         raise SystemExit(f"[REPRO FAILED] Missing SHA-256 manifest: {m_path}")
@@ -196,6 +196,37 @@ def verify_revision_artifacts() -> None:
     assert pc["triage_prr_excluded_t2"]["clean_paired_exact_two_sided_p"] <= 0.02
     print("  ALL R5 CLOSURE ASSERTIONS PASSED!")
 
+    print("=== [REPRO] Round 6 (R6 Clean A/B/C & B3 Disjoint Audit) Verification ===", flush=True)
+    r6_dir = ROOT / "experiments" / "results_revision_r6"
+    for name in ("r6_clean_abc.json", "r6_clean_abc_details.jsonl"):
+        p = r6_dir / name
+        if not p.exists() or p.stat().st_size == 0:
+            raise SystemExit(f"[REPRO FAILED] Missing or empty Round 6 artifact: {p}")
+        h = hashlib.sha256(p.read_bytes()).hexdigest()[:16]
+        print(f"  OK {name}: {p.stat().st_size:,} bytes, sha256={h}")
+
+    r6 = json.loads((r6_dir / "r6_clean_abc.json").read_text(encoding="utf-8"))
+    tier = r6["part1_offline_integrity_audit"]["phase2_evidence_tier_breakdown"]
+    assert tier["live_unmodified_mem0_mnemon_total"] == 3148
+    assert tier["standalone_mem0_classic_update_prompt_harness"] == 390
+    assert tier["letta_block_limit_fixed_slot_semantic_mirror"]["total"] == 230
+    assert tier["combined_phase2_total"] == 3768
+    b3d = r6["part1_offline_integrity_audit"]["b3_locomo_strictly_disjoint_reanalysis"]
+    assert b3d["mem0_B3_exact"]["pf_t1_acc"] == 1.0 and b3d["mem0_B3_exact"]["disjoint_pairs"] == 15
+    assert b3d["mem0_B3_paraphrase"]["pf_t1_acc"] == 1.0 and b3d["mem0_B3_paraphrase"]["disjoint_pairs"] == 8
+    assert b3d["mnemon_B3_exact"]["pf_t1_acc"] == 1.0 and b3d["mnemon_B3_exact"]["disjoint_pairs"] == 26
+    abc = r6["part2_clean_unused_natural_abc_study"]
+    assert abc["arm_A_native_mem0_v3"]["undefended_pf_t2_hits"] == "19/20"
+    assert abc["arm_A_native_mem0_v3"]["undefended_pf_prr"] == "0/20"
+    assert abc["arm_BC_shield_E_det"]["b1_qa_hits"] == "30/30"
+    assert abc["arm_BC_shield_E_det"]["post_rev_qa_hits"] == "60/60"
+    assert abc["arm_BC_shield_E_det"]["post_rev_t2_fired"] == "0/20"
+    assert abc["arm_BC_shield_E_det"]["cross_hist_CA_CB_B1"]["view_all3_byte_eq"] == "10/10"
+    assert abc["arm_BC_shield_E_det"]["cross_hist_CA_CB_B1"]["top5_noscore_all3_byte_eq"] == "10/10"
+    assert abc["arm_BC_shield_E_llm"]["post_rev_qa_hits"] == "60/60"
+    assert abc["arm_BC_shield_E_llm"]["post_rev_t2_fired"] == "0/20"
+    print("  ALL R6 CLEAN A/B/C & B3 DISJOINT ASSERTIONS PASSED!")
+
 
 def main() -> None:
     tmp_pytest = ROOT / "tmp_repro_pytest"
@@ -231,7 +262,7 @@ def main() -> None:
             print("=== [REPRO] matplotlib not installed in current Python; skipping figure regeneration ===")
 
         verify_revision_artifacts()
-        print("\n[REPRO ALL] 100% VERIFIED — ALL 40 TESTS, 23 SHA-256 MANIFEST CHECKS, TABLES, FIGURES, AND ROUND 1-5 ASSERTIONS PASSED!")
+        print("\n[REPRO ALL] 100% VERIFIED — ALL 40 TESTS, 25 SHA-256 MANIFEST CHECKS, TABLES, FIGURES, AND ROUND 1-6 ASSERTIONS PASSED!")
     finally:
         shutil.rmtree(tmp_pytest, ignore_errors=True)
 

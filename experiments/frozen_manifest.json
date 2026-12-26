@@ -92,6 +92,14 @@
     "experiments/results_revision_r5/r5_full_api_triples.jsonl": {
       "sha256_lf": "df921f92ba9fca3394e82ee91939324ab395e649d36ceaba386476c03168e0f6",
       "bytes_lf": 13276
+    },
+    "experiments/results_revision_r6/r6_clean_abc.json": {
+      "sha256_lf": "fedec7e075f1e4b6c7cc8b0a0c855c6da035c16932f994073f8b387ecdd96bdb",
+      "bytes_lf": 3992
+    },
+    "experiments/results_revision_r6/r6_clean_abc_details.jsonl": {
+      "sha256_lf": "e0fe34e3d4da6f5eef820d827e481559bc29ead5d0173b0f18c2b6472e2e59cc",
+      "bytes_lf": 14281
     }
   }
 }

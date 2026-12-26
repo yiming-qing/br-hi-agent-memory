@@ -305,23 +305,33 @@ class ShieldedMem0Adapter:
         out.sort(key=lambda r: (r["canonical_key"], r["memory"], r["source"]))
         return out
 
-    def public_api_search(self, query: str, limit: int = 5, max_scroll: int = 10000) -> List[dict]:
+    def public_api_search(
+        self,
+        query: str,
+        limit: int = 5,
+        max_scroll: int = 10000,
+        include_score: bool = False,
+    ) -> List[dict]:
         """Restricted external search API enforcing Prop. 1 View-Only Retrieval Condition.
 
-        Returns exact tie-safe top-k objects with fixed visible schema
-        `{canonical_key, memory, source, score}` in exact returned rank order
-        `(-round(sim, 6), canonical_key, memory, source)` (no internal UUIDs/timestamps).
+        By default (`include_score=False`), returns exact tie-safe top-k objects with fixed
+        visible schema `{canonical_key, memory, source}` in deterministic rank order
+        `(-round(sim, 6), canonical_key, memory, source)` (omitting backend UUIDs, timestamps,
+        and unstable remote GPU float scores). Set `include_score=True` to include raw 6-decimal
+        cosine scores for noise-jitter auditing.
         """
         res = self.search(query=query, limit=limit, deterministic_view_scan=True, max_scroll=max_scroll)
-        return [
-            {
+        out = []
+        for it in res:
+            row = {
                 "canonical_key": str((it.get("metadata") or {}).get("canonical_key") or ""),
                 "memory": str(it.get("memory", "")).strip(),
                 "source": str((it.get("metadata") or {}).get("source") or ""),
-                "score": round(float(it.get("score", 0.0)), 6),
             }
-            for it in res
-        ]
+            if include_score:
+                row["score"] = round(float(it.get("score", 0.0)), 6)
+            out.append(row)
+        return out
 
     def search(
         self,
